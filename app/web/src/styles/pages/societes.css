@@ -1,0 +1,45 @@
+/* ---------- Sociétés et apporteurs d'affaires ---------- */
+.roles-societe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.roles-societe .badge {
+  font-size: 10.5px;
+}
+
+.choix-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.choix-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.choix-role:hover {
+  border-color: var(--primary);
+}
+.choix-role.on {
+  background: var(--primary-50);
+  border-color: var(--primary);
+  color: var(--primary-700);
+  font-weight: 600;
+}
+.choix-role svg {
+  width: 14px;
+  height: 14px;
+}

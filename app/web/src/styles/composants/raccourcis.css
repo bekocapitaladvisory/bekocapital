@@ -1,0 +1,151 @@
+/* ---------- Barre des six raccourcis, permanente sous l'en-tête (EXF-031) ---------- */
+:root {
+  /* En-tête (60 px) et barre de raccourcis : ce qu'un élément collant doit laisser au-dessus de lui. */
+  --hauteur-raccourcis: 60px;
+  --haut-collant: calc(60px + var(--hauteur-raccourcis));
+}
+.raccourcis {
+  position: sticky;
+  top: 60px;
+  z-index: 19;
+  height: var(--hauteur-raccourcis);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  background: rgba(244, 245, 247, 0.86);
+  backdrop-filter: saturate(160%) blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.raccourcis-dock {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  padding: 4px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #eef1f6 0%, #e7ebf2 100%);
+  box-shadow: inset 0 1px 2px rgba(3, 27, 63, 0.06);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.raccourcis-dock::-webkit-scrollbar {
+  display: none;
+}
+
+.raccourci {
+  position: relative;
+  flex: 1 1 0;
+  min-width: max-content;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 10px 5px 5px;
+  border-radius: 10px;
+  color: var(--navy-900);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background 0.18s,
+    box-shadow 0.18s,
+    color 0.18s;
+}
+a.raccourci:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+a.raccourci:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+a.raccourci.active {
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgba(3, 27, 63, 0.08),
+    0 4px 12px rgba(3, 27, 63, 0.08);
+}
+
+.raccourci-icone {
+  --ton: var(--primary);
+  --ton-fonce: var(--primary-700);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: #fff;
+  background: linear-gradient(145deg, var(--ton) 0%, var(--ton-fonce) 100%);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--ton) 35%, transparent);
+  transition: transform 0.18s;
+}
+.raccourci-icone svg {
+  width: 15px;
+  height: 15px;
+}
+a.raccourci:hover .raccourci-icone {
+  transform: scale(1.06);
+}
+
+.raccourci-libelle {
+  flex: 1;
+}
+.raccourci kbd,
+.raccourci-bientot {
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+.raccourci kbd {
+  color: var(--faint);
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid var(--border);
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+.raccourcis-dock:hover kbd,
+a.raccourci.active kbd {
+  opacity: 1;
+}
+.raccourci-bientot {
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px dashed var(--border-strong);
+}
+
+.raccourci.indisponible {
+  color: var(--faint);
+  cursor: not-allowed;
+}
+.raccourci.indisponible .raccourci-icone {
+  background: #d7dce5;
+  box-shadow: none;
+  color: #fff;
+}
+
+/* Tonalités : celles des accès rapides de l'accueil */
+.raccourci.ton-sky .raccourci-icone { --ton: #4db8ff; --ton-fonce: #1f8fe0; }
+.raccourci.ton-violet .raccourci-icone { --ton: #8b6fd4; --ton-fonce: #513a8c; }
+.raccourci.ton-green .raccourci-icone { --ton: #2da676; --ton-fonce: #0f6b47; }
+.raccourci.ton-amber .raccourci-icone { --ton: #d4922a; --ton-fonce: #7a4d08; }
+.raccourci.ton-navy .raccourci-icone { --ton: var(--navy-700); --ton-fonce: var(--navy-950); }
+.raccourci.ton-gold .raccourci-icone { --ton: #dfc06a; --ton-fonce: var(--gold-600); }
+
+@media (max-width: 1180px) {
+  .raccourci kbd,
+  .raccourci-bientot {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .raccourci {
+    justify-content: center;
+    padding: 5px;
+  }
+  .raccourci-libelle {
+    display: none;
+  }
+}

@@ -1,0 +1,345 @@
+/* ---------- App shell ---------- */
+.shell {
+  display: grid;
+  grid-template-columns: 248px 1fr;
+  min-height: 100vh;
+}
+.sidebar {
+  background:
+    radial-gradient(
+      ellipse 140% 70% at 100% -8%,
+      rgba(18, 79, 178, 0.28),
+      transparent 52%
+    ),
+    radial-gradient(
+      ellipse 100% 55% at -20% 100%,
+      rgba(18, 79, 178, 0.18),
+      transparent 48%
+    ),
+    linear-gradient(
+      175deg,
+      var(--navy-950) 0%,
+      var(--navy-900) 38%,
+      #05346b 72%,
+      #0a3f82 100%
+    );
+  color: #c9d2e1;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.brand {
+  padding: 20px 20px 18px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--gold) 0%, #e6c76f 100%);
+  color: var(--navy-950);
+  display: grid;
+  place-items: center;
+  font-family: "Source Serif 4", serif;
+  font-weight: 700;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.brand-logo {
+  height: 40px;
+  width: auto;
+  max-width: 132px;
+  object-fit: contain;
+  flex-shrink: 0;
+  border-radius: 4px;
+}
+/* Pictogramme seul : découpe du JPEG logo (3508×2480, Atlantis) — cadre carré 816×816 px, origine (400, 768) */
+.brand-logo-icon {
+  --beko-logo-marque: 40px;
+  --beko-logo-w: 3508;
+  --beko-logo-h: 2480;
+  --beko-logo-crop-x: 400;
+  --beko-logo-crop-y: 768;
+  --beko-logo-crop-size: 816;
+  width: var(--beko-logo-marque);
+  height: var(--beko-logo-marque);
+  overflow: hidden;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: #fff;
+}
+.brand-logo-icon img {
+  display: block;
+  width: calc(var(--beko-logo-marque) * var(--beko-logo-w) / var(--beko-logo-crop-size));
+  height: calc(var(--beko-logo-marque) * var(--beko-logo-h) / var(--beko-logo-crop-size));
+  max-width: none;
+  margin-left: calc(-1 * var(--beko-logo-marque) * var(--beko-logo-crop-x) / var(--beko-logo-crop-size));
+  margin-top: calc(-1 * var(--beko-logo-marque) * var(--beko-logo-crop-y) / var(--beko-logo-crop-size));
+}
+.brand-name {
+  color: var(--gold);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-size: 14px;
+}
+.brand-sub {
+  font-size: 11px;
+  color: #8f9bb1;
+  letter-spacing: 0.02em;
+}
+.nav {
+  padding: 12px 10px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-section {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #6f7d96;
+  padding: 16px 12px 6px;
+}
+.nav-groupe {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+button.nav-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px 6px;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  font-family: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+button.nav-section:hover {
+  color: #c9d2e1;
+}
+button.nav-section.courant {
+  color: #9fb4d6;
+  cursor: default;
+}
+button.nav-section:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 2px rgba(91, 143, 230, 0.6);
+}
+.nav-section-nombre {
+  font-size: 10px;
+  letter-spacing: 0;
+  color: #8f9bb1;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 8px;
+  padding: 1px 6px;
+}
+.nav-section-chevron {
+  width: 13px;
+  height: 13px;
+  margin-left: auto;
+  opacity: 0.7;
+  transition: transform 0.2s;
+}
+button.nav-section.courant .nav-section-chevron {
+  opacity: 0;
+}
+.nav-groupe.ferme .nav-section-chevron {
+  transform: rotate(-90deg);
+}
+.nav-groupe-liens {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-groupe.ferme .nav-groupe-liens {
+  display: none;
+}
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  color: #c9d2e1;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.nav-link:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+.nav-link.active {
+  background: rgba(18, 79, 178, 0.32);
+  color: #fff;
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+.nav-link svg {
+  width: 17px;
+  height: 17px;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+.nav-link .count {
+  margin-left: auto;
+  background: var(--gold);
+  color: var(--navy-950);
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 10px;
+  padding: 0 7px;
+  line-height: 18px;
+}
+.nav-link .phase {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--gold);
+  border: 1px solid rgba(226, 206, 21, 0.45);
+  padding: 0 6px;
+  border-radius: 9px;
+}
+.sidebar-foot {
+  margin-top: auto;
+  padding: 14px 20px;
+  font-size: 11px;
+  color: #6f7d96;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.topbar {
+  height: 60px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 28px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 12px;
+  height: 36px;
+  width: 380px;
+  color: var(--muted);
+}
+.search input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  width: 100%;
+  color: var(--text);
+}
+.kbd {
+  font-size: 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  padding: 0 5px;
+  color: var(--muted);
+  background: #fff;
+}
+.demo-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--amber);
+  background: var(--amber-50);
+  border: 1px solid #f1d9ad;
+  padding: 3px 9px;
+  border-radius: 20px;
+}
+.as-of {
+  font-size: 12.5px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.user-switch {
+  position: relative;
+}
+.user-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 9px;
+  padding: 4px 10px 4px 4px;
+  cursor: pointer;
+}
+.avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: var(--primary);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+.avatar.gold {
+  background: var(--gold);
+  color: var(--navy-950);
+}
+.user-menu {
+  position: absolute;
+  right: 0;
+  top: 44px;
+  width: 300px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  z-index: 50;
+}
+.user-menu-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.user-menu-item:hover {
+  background: var(--bg);
+}
+.user-menu-item.active {
+  background: var(--navy-100);
+}
+
+.content {
+  padding: 24px 28px 48px;
+  max-width: 1480px;
+  width: 100%;
+}

@@ -1,0 +1,373 @@
+/* ---------- Print sheet (prototype) ---------- */
+.sheet {
+  background: #fff;
+  padding: 36px 40px;
+  color: #111;
+  font-size: 12.5px;
+}
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 3px solid var(--gold);
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+}
+.sheet h2 {
+  font-family: "Source Serif 4", serif;
+  font-size: 20px;
+  color: var(--navy-900);
+}
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 16px;
+}
+.sheet th,
+.sheet td {
+  border-bottom: 1px solid #e3e3e3;
+  padding: 6px 8px;
+  text-align: left;
+}
+.sheet th {
+  background: #f3f4f6;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.sheet .foot {
+  font-size: 10.5px;
+  color: #555;
+  border-top: 1px solid #ddd;
+  padding-top: 10px;
+  margin-top: 18px;
+}
+
+/* ---------- Éditions (EXF-265) : aperçu à l'écran ---------- */
+.modal.apercu-edition {
+  width: 900px;
+  display: flex;
+  flex-direction: column;
+}
+.modal.apercu-edition.paysage {
+  width: 1180px;
+}
+.apercu-barre {
+  padding: 12px 22px 0;
+}
+.criteres-edition {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+}
+.criteres-edition .span-all {
+  grid-column: 1 / -1;
+}
+.apercu-corps {
+  margin: 14px 22px 0;
+  padding: 18px;
+  background: #e9ecf1;
+  border-radius: 8px;
+  overflow: auto;
+  flex: 1;
+  min-height: 240px;
+}
+.apercu-corps .feuille {
+  margin: 0 auto;
+  max-width: 210mm;
+  padding: 12mm;
+  box-shadow: var(--shadow);
+}
+.paysage .apercu-corps .feuille {
+  max-width: 297mm;
+}
+.apercu-vide {
+  text-align: center;
+  padding: 60px 0;
+}
+.modal.apercu-edition .modal-foot .grow {
+  flex: 1;
+}
+
+/* ---------- Éditions : la feuille, à l'écran comme sur papier ---------- */
+.feuille {
+  background: #fff;
+  color: #111;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.feuille .mono {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.95em;
+}
+.feuille .faint {
+  color: #666;
+}
+.feuille .nowrap {
+  white-space: nowrap;
+}
+.edition-entete {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  border-bottom: 1px solid var(--doc-filet);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  color: var(--doc-encre);
+}
+.edition-entete::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 26mm;
+  height: 3px;
+  background: var(--doc-accent);
+}
+.edition-entete .societe {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--doc-gris);
+  font-size: 8.5px;
+  line-height: 1.45;
+}
+.edition-entete .raison {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--doc-encre);
+}
+.edition-entete .titre {
+  text-align: right;
+  font-size: 9px;
+  color: var(--doc-gris);
+}
+.edition-entete h2 {
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: var(--doc-marque);
+  margin: 0 0 4px;
+}
+.edition-entete .titre span {
+  color: var(--doc-gris);
+}
+.edition-entete .edite {
+  margin-top: 4px;
+  color: var(--doc-gris);
+}
+.edition-entete.compact {
+  margin-bottom: 8px;
+}
+.edition-entete.compact .doc-logo {
+  width: 30mm;
+}
+.edition-entete.compact h2 {
+  font-size: 14px;
+}
+.edition-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.edition-table th {
+  background: var(--doc-marque-pale);
+  color: var(--doc-encre);
+  font-size: 8.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  text-align: left;
+  padding: 5px 6px;
+  border-bottom: 1px solid #c9ced6;
+}
+.edition-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #e5e7eb;
+  vertical-align: top;
+}
+.edition-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.edition-table tfoot td {
+  font-weight: 700;
+  border-top: 1.5px solid #333;
+  border-bottom: 0;
+  padding-top: 6px;
+}
+.edition-table .vide {
+  text-align: center;
+  color: #777;
+  padding: 16px;
+}
+.edition-table tr {
+  break-inside: avoid;
+}
+.edition-table tr.groupe td {
+  background: #f4f5f7;
+  font-weight: 650;
+  color: var(--doc-marque);
+  border-bottom: 1px solid #c9ced6;
+  break-after: avoid;
+}
+.edition-section {
+  margin-top: 12px;
+}
+.edition-section h3 {
+  font-size: 11.5px;
+  color: var(--doc-marque);
+  margin: 0 0 4px;
+}
+.edition-synthese {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.edition-synthese div {
+  border: 1px solid #d9dde3;
+  border-radius: 4px;
+  padding: 6px 8px;
+}
+.edition-synthese span {
+  display: block;
+  color: #666;
+  font-size: 9px;
+}
+.edition-synthese strong {
+  font-size: 12px;
+}
+.edition-note {
+  margin-top: 10px;
+  color: #666;
+  font-size: 9px;
+}
+
+/* Reçu : deux exemplaires sur une page A4, séparés par une ligne de découpe. */
+.recu-page {
+  display: flex;
+  flex-direction: column;
+}
+.recu {
+  min-height: 128mm;
+  display: flex;
+  flex-direction: column;
+}
+.recu .numero {
+  font-size: 11px;
+  color: #111;
+}
+.recu .duplicata {
+  color: var(--red);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.recu-champs {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 3px 10px;
+  margin: 0;
+}
+.recu-champs dt {
+  color: #666;
+}
+.recu-champs dd {
+  margin: 0;
+}
+.recu-montant {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 10px 0 4px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--doc-marque);
+  border-radius: 4px;
+}
+.recu-montant span {
+  color: #666;
+}
+.recu-montant strong {
+  font-size: 17px;
+}
+.recu-montant em {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 600;
+}
+.recu-lettres {
+  margin: 4px 0 8px;
+}
+.recu-pied {
+  margin-top: auto;
+  color: #444;
+}
+.recu-pied .signatures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 10px;
+}
+.recu-pied .signatures div {
+  height: 24mm;
+  border-top: 1px solid #999;
+  padding-top: 3px;
+  color: #666;
+}
+.recu-pied .pour {
+  text-align: right;
+  font-size: 8.5px;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.decoupe {
+  border-top: 1px dashed #999;
+  margin: 6mm 0;
+}
+
+/* ---------- Impression : seule la copie placée sous <body> s'imprime ---------- */
+.zone-impression {
+  display: none;
+}
+@page {
+  size: A4 portrait;
+  margin: 12mm 12mm 14mm;
+  @bottom-right {
+    content: "Page " counter(page) " / " counter(pages);
+    font:
+      8pt Inter,
+      system-ui,
+      sans-serif;
+    color: #666;
+  }
+}
+@page paysage {
+  size: A4 landscape;
+}
+@media print {
+  /* Le fond gris de l'application (:root) apparaîtrait sous la fin de la dernière page. */
+  :root,
+  body {
+    background: #fff !important;
+  }
+  body > *:not(.zone-impression) {
+    display: none !important;
+  }
+  .zone-impression {
+    display: block;
+  }
+  .zone-impression.paysage {
+    page: paysage;
+  }
+  .zone-impression .feuille {
+    font-size: 9.5px;
+  }
+  .zone-impression .recu {
+    min-height: 0;
+    height: 128mm;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

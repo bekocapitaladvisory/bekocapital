@@ -1,0 +1,381 @@
+/* ---------- Cloche de l'en-tête (EXF-310) ---------- */
+.cloche {
+  position: relative;
+}
+.cloche-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--green);
+  border-radius: 9px;
+  background: linear-gradient(
+    135deg,
+    #1d9a6b 0%,
+    var(--green) 48%,
+    var(--green-700) 100%
+  );
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 107, 73, 0.22);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+.cloche-btn:hover,
+.cloche-btn.ouvert {
+  background: linear-gradient(
+    135deg,
+    var(--green) 0%,
+    var(--green-700) 52%,
+    #0a5a3d 100%
+  );
+  border-color: var(--green-700);
+  box-shadow: 0 4px 12px rgba(15, 107, 73, 0.32);
+  transform: translateY(-1px);
+}
+.cloche-btn:active {
+  transform: translateY(0);
+}
+.cloche-btn:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--green-ring);
+}
+.cloche-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.cloche-pastille {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+.cloche-pastille.a-traiter {
+  background: var(--red);
+}
+.cloche-panneau {
+  position: absolute;
+  right: 0;
+  top: 46px;
+  width: 400px;
+  max-width: calc(100vw - 24px);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  max-height: min(560px, calc(100vh - 80px));
+  animation: pop 0.14s ease;
+  transform-origin: top right;
+}
+.cloche-tete {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cloche-tete h3 {
+  margin: 0;
+  font-size: 14.5px;
+}
+.cloche-filtre {
+  display: flex;
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 2px;
+}
+.cloche-filtre button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.cloche-filtre button.actif {
+  background: linear-gradient(135deg, #1a6fd4 0%, var(--primary) 55%, var(--primary-700) 100%);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(18, 79, 178, 0.28);
+}
+.cloche-liste {
+  overflow-y: auto;
+  flex: 1;
+  padding: 6px;
+}
+.cloche-vide {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.cloche-vide svg {
+  width: 22px;
+  height: 22px;
+  color: var(--green);
+}
+.cloche-item {
+  width: 100%;
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  padding: 10px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.cloche-item:hover {
+  background: var(--bg);
+}
+.cloche-item .grow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cloche-item-icone {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--primary-50);
+  color: var(--primary);
+}
+.cloche-item-icone svg {
+  width: 16px;
+  height: 16px;
+}
+.cloche-item.ton-info .cloche-item-icone {
+  background: var(--green-50);
+  color: var(--green);
+}
+.cloche-item.ton-rejet .cloche-item-icone {
+  background: var(--amber-50);
+  color: var(--amber);
+}
+.cloche-item.ton-alerte .cloche-item-icone {
+  background: var(--red-50);
+  color: var(--red);
+}
+.cloche-item-titre {
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.cloche-item-message {
+  font-size: 12.5px;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cloche-item-meta {
+  font-size: 11.5px;
+  color: var(--faint);
+}
+.cloche-item.lue .cloche-item-titre {
+  font-weight: 500;
+  color: var(--muted);
+}
+.cloche-item.lue .cloche-item-icone {
+  opacity: 0.6;
+}
+.cloche-item-point {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+.cloche-plus {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 10px;
+  cursor: pointer;
+}
+.cloche-pied {
+  border-top: 1px solid var(--border);
+  padding: 10px 12px 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #fafbfc;
+  border-radius: 0 0 12px 12px;
+}
+.cloche-pied .xs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.cloche-pied .xs svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+/* ---------- Fenêtres surgissantes des nouvelles notifications ---------- */
+.toasts.notifications {
+  left: auto;
+  right: 22px;
+  bottom: 22px;
+}
+.toasts.notifications .toast {
+  pointer-events: auto;
+  background: #fff;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  align-items: flex-start;
+  width: 380px;
+  padding: 12px 10px 12px 14px;
+}
+.toast.notif svg {
+  color: var(--primary);
+  margin-top: 1px;
+}
+.toast.notif.ton-info {
+  border-left-color: var(--green);
+}
+.toast.notif.ton-info svg {
+  color: var(--green);
+}
+.toast.notif.ton-rejet {
+  border-left-color: var(--amber);
+}
+.toast.notif.ton-rejet svg {
+  color: var(--amber);
+}
+.toast.notif.ton-alerte {
+  border-left-color: var(--red);
+}
+.toast.notif.ton-alerte svg {
+  color: var(--red);
+}
+.notif-corps {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.notif-corps span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.notif-fermer {
+  border: 0;
+  background: transparent;
+  padding: 2px;
+  cursor: pointer;
+  color: var(--faint);
+  display: grid;
+}
+.toast.notif .notif-fermer svg {
+  color: var(--faint);
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- Alerte bloquante (catalogue ALR, Q-18) ---------- */
+.overlay.overlay-alerte {
+  z-index: 120;
+}
+.alerte-bloquante {
+  border-top: 4px solid var(--red);
+  width: 460px;
+}
+.alerte-bloquante-tete {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 20px 22px 0;
+}
+.alerte-bloquante-tete > svg {
+  width: 38px;
+  height: 38px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--red-50);
+  color: var(--red);
+  flex-shrink: 0;
+}
+.alerte-bloquante-tete h3 {
+  margin: 2px 0 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.alerte-bloquante-code {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+.alerte-bloquante .modal-body p {
+  margin: 0 0 8px;
+}
+.badge.alerte-code {
+  margin-left: 8px;
+  font-size: 10.5px;
+  vertical-align: 1px;
+}
+
+/* ---------- File « à traiter » de l'accueil ---------- */
+.file-a-traiter {
+  display: flex;
+  flex-direction: column;
+}
+.file-a-traiter .cloche-item {
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 12px 18px;
+}
+.file-a-traiter .cloche-item:last-child {
+  border-bottom: 0;
+}

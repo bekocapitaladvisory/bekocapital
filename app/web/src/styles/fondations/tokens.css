@@ -1,0 +1,72 @@
+/* ---------- Jetons : couleurs, rayons, ombres, police ---------- */
+:root {
+  --navy-950: #02122b;
+  --navy-900: #031b3f;
+  --navy-800: #072a5c;
+  --navy-700: #0c3874;
+  --navy-100: #e6ecf5;
+  --primary: #124fb2;
+  --primary-700: #0d3f91;
+  --primary-100: #d3e1f7;
+  --primary-50: #ebf1fb;
+  --primary-ring: rgba(18, 79, 178, 0.18);
+  --table-chrome: linear-gradient(90deg, #3a6b81 0%, #49849f 50%, #5f9db8 100%);
+  --card-head: linear-gradient(
+    90deg,
+    #042856 0%,
+    var(--navy-900) 90%,
+    #00337c 100%
+  );
+  --kpi-1: #0661e3;
+  --kpi-2: #72c7ff;
+  --kpi-3: #e2ce15;
+  --gold: #e2ce15;
+  --gold-600: #b5a812;
+  --gold-50: #f9f7e6;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --border: #e2e5ea;
+  --border-strong: #cfd4dc;
+  --text: #17202e;
+  --muted: #697386;
+  --faint: #98a1b0;
+  --green: #17845a;
+  --green-700: #0f6b49;
+  --green-50: #e8f5ee;
+  --green-ring: rgba(23, 132, 90, 0.22);
+  --red: #c73d34;
+  --red-700: #9a2e27;
+  --red-50: #fbecea;
+  --red-ring: rgba(199, 61, 52, 0.22);
+  --amber: #a8670d;
+  --amber-50: #fdf3e2;
+  --orange: #e07a12;
+  --orange-700: #b85d07;
+  --orange-ring: rgba(224, 122, 18, 0.24);
+  --teal: #0e8f9c;
+  --teal-700: #0a6f7a;
+  --teal-ring: rgba(14, 143, 156, 0.24);
+  --violet-600: #7b5cd6;
+  --violet-700: #5a3fa3;
+  --violet-ring: rgba(107, 79, 176, 0.24);
+  --indigo: #3f51b5;
+  --indigo-700: #2f3d8f;
+  --blue: var(--primary);
+  --blue-50: var(--primary-50);
+  --violet: #6b4fb0;
+  --violet-50: #f0ebfa;
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --shadow-lg: 0 12px 32px rgba(3, 27, 63, 0.18);
+  font-family:
+    "Inter",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}

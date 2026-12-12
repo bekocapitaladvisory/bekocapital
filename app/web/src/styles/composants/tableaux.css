@@ -1,0 +1,125 @@
+/* ---------- Tables ---------- */
+.table-wrap {
+  overflow-x: auto;
+}
+table.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.tbl th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 11.5px;
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 11px 14px;
+  border-bottom: 1px solid #3a6b81;
+  background: var(--table-chrome);
+  white-space: nowrap;
+}
+/* Le dégradé couvre toute la ligne d'en-tête, pas chaque cellule. */
+.tbl thead tr {
+  background: var(--table-chrome);
+}
+.tbl thead th {
+  background: transparent;
+}
+.tbl th.num,
+.tbl td.num,
+.tbl tfoot th.num,
+.tbl tfoot td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+  white-space: nowrap;
+}
+.tbl th.num {
+  padding-left: 10px;
+  padding-right: 14px;
+}
+.tbl td.num {
+  padding-left: 10px;
+  padding-right: 14px;
+}
+.tbl td.num .cell-sub,
+.tbl td.num .cell-title {
+  text-align: right;
+}
+.tbl td.num .num-vide {
+  color: var(--faint);
+  font-weight: 400;
+}
+.tbl th.col-actions,
+.tbl td.col-actions {
+  text-align: right;
+  white-space: nowrap;
+  width: 1%;
+  vertical-align: middle;
+}
+.tbl th.center,
+.tbl td.center {
+  text-align: center;
+}
+.tbl th.tnum,
+.tbl td.tnum {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+}
+.tbl td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle;
+  background: #fff;
+}
+.tbl tbody tr:last-child td {
+  border-bottom: 0;
+}
+.tbl tbody tr.click {
+  cursor: pointer;
+}
+.tbl tbody tr.click:hover td {
+  background: #f7f9fc;
+}
+.tbl tbody tr.selected td {
+  background: var(--primary-50);
+}
+.tbl tfoot td {
+  font-weight: 650;
+  padding: 11px 14px;
+  color: var(--text);
+  border-top: 1px solid var(--border-strong);
+  background: #fafbfc;
+}
+.tbl.dense th,
+.tbl.dense td {
+  padding: 9px 10px;
+}
+.tbl.dense th {
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+}
+.tbl.dense .cell-title {
+  white-space: nowrap;
+}
+.tbl.dense td.mono {
+  white-space: nowrap;
+}
+.cell-title {
+  font-weight: 550;
+}
+.cell-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+.tbl tbody tr {
+  transition: background 0.12s;
+}
+.tbl tbody tr:not(.selected):hover td {
+  background: var(--primary-50);
+}

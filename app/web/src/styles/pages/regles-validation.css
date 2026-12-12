@@ -1,0 +1,29 @@
+/* ---------- Règles de validation ---------- */
+.regles-tbl tr.groupe-debut:not(:first-child) td {
+  border-top: 1px solid var(--border);
+}
+.regles-tbl tbody tr:not(.groupe-debut) td {
+  border-top: 0;
+}
+.niveaux {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.niveau {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--primary);
+}
+.niveau:nth-child(n + 3) {
+  background: var(--gold);
+}
+.niveaux .small {
+  margin-left: 6px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.niveaux .badge {
+  margin-left: 4px;
+}

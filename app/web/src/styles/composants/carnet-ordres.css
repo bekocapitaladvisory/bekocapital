@@ -1,0 +1,27 @@
+/* ---------- Order book depth ---------- */
+.depth-row {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.depth-row > * {
+  position: relative;
+}
+.depth-bar {
+  position: absolute !important;
+  top: 0;
+  bottom: 0;
+  opacity: 0.12;
+}
+.depth-bar.bid {
+  right: 0;
+  background: var(--green);
+}
+.depth-bar.ask {
+  left: 0;
+  background: var(--red);
+}

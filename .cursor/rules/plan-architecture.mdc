@@ -1,0 +1,16 @@
+---
+description: Follow the master build plan for BEKO platform delivery
+alwaysApply: true
+---
+
+# Plan maître BEKO
+
+Before implementing application features:
+
+1. Read `docs/PLAN_ARCHITECTURE_LIVRAISON.md` and work within the **current wave** (A→H). Do not skip ahead without feature flags.
+2. Update `docs/TRACABILITE_CDC.md` when completing CDC-scoped functionality.
+3. **Single writer:** only API services in `app/api` insert into `tenue.mouvement_*`, `tenue.operation`, and `compta.ecriture_*`. Extranet creates only `extranet.demande_client` until back office integrates (RGM-078).
+4. **Database truth:** `docs/MODELE_DONNEES_V2.md` and `migration/ddl/v2/` — never circumvent schema triggers (no movement DELETE, audit immutability).
+5. **Extranet is mandatory** (FON-12, wave G): separate auth/session from intranet; enforce `extranet.v_ordre_sans_validation` empty.
+6. **Prototype** (`prototype/`) is UX reference only — implement against real API and SQL Server.
+7. Open questions and temporary workarounds → document in `docs/QUESTIONS_OUVERTES_BEKO.md`.

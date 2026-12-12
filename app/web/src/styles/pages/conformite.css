@@ -1,0 +1,51 @@
+/* Conformité › Corbeille d'alertes LAB-FT */
+
+.conformite-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 16px;
+  align-items: start;
+}
+.conformite-grille > .fiche-conformite {
+  position: sticky;
+  top: 12px;
+}
+@media (max-width: 1180px) {
+  .conformite-grille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .conformite-grille > .fiche-conformite {
+    position: static;
+  }
+}
+.conformite-grille > .card > .table-wrap .tbl tbody tr {
+  cursor: pointer;
+}
+.conformite-grille > .card > .table-wrap .tbl tbody tr.selected td {
+  background: var(--primary-50);
+}
+.conformite-grille td.nowrap {
+  white-space: nowrap;
+}
+.conformite-filtres {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lien-conformite {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.dossier-alerte {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

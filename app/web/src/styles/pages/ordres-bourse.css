@@ -1,0 +1,60 @@
+/* ---------- Ordres de bourse : import des exécutions ---------- */
+.depot-fichier {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 10px;
+  background: #fafbfc;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.depot-fichier:hover,
+.depot-fichier.survol {
+  border-color: var(--primary);
+  background: var(--primary-50);
+}
+.depot-fichier.choisi {
+  border-style: solid;
+  border-color: var(--green);
+  background: var(--green-50);
+}
+.depot-fichier input {
+  display: none;
+}
+.depot-fichier > svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: var(--primary);
+}
+.depot-fichier.choisi > svg {
+  color: var(--green);
+}
+
+.format-fichier {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.format-fichier .tbl {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.exemple-fichier {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f3f5f8;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre;
+  overflow-x: auto;
+}

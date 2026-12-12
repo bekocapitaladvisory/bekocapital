@@ -1,0 +1,21 @@
+{
+  "id": "clients-ouverture-compte-pm",
+  "name": "Ouverture de Compte → Personne Morale",
+  "steps": [
+    { "gotoPath": "/ui/dashboard" },
+    { "waitForSpa": { "timeoutMs": 120000, "strict": true } },
+    { "openOuvertureCompte": true },
+    { "waitForSpa": { "timeoutMs": 60000, "strict": false } },
+    { "clickRole": { "role": "button", "name": "Personne Morale" } },
+    { "waitMs": 1500 }
+  ],
+  "tabs": [
+    "Informations du Compte",
+    "Barème Tarifaire",
+    "Informations Financières",
+    "Profil D'investissement",
+    "Informations LAB-FT",
+    "Profils Extranet",
+    "Mémo"
+  ]
+}

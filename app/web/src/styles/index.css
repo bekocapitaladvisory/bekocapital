@@ -1,0 +1,61 @@
+/*
+ * Feuille de style de l'application, un fichier par composant ou par écran.
+ * L'ordre des imports est l'ordre de la cascade : un fichier peut surcharger ceux qui le précèdent.
+ *   fondations/  jetons (couleurs, ombres) et base ; à modifier pour changer la charte
+ *   layout/      cadre de l'application (barre latérale, en-tête) et points de rupture, en dernier
+ *   composants/  éléments réutilisés d'un écran à l'autre
+ *   pages/       styles propres à un écran
+ * Simulateur, carnet d'ordres, graphiques, extranet, impression, chronologie, étapes, toasts, accès rapides
+ * et liste d'alertes viennent du prototype et servent aux écrans des vagues suivantes.
+ */
+@import './fondations/tokens.css';
+@import './fondations/base.css';
+
+@import './layout/shell.css';
+@import './layout/page.css';
+
+@import './composants/cartes.css';
+@import './composants/badges.css';
+@import './composants/boutons.css';
+@import './composants/tableaux.css';
+
+@import './pages/utilisateurs.css';
+@import './composants/puces.css';
+@import './composants/etats.css';
+@import './pages/regles-validation.css';
+@import './composants/panneaux.css';
+
+@import './composants/formulaires.css';
+@import './composants/onglets.css';
+@import './composants/liste-alertes.css';
+@import './composants/acces-rapides.css';
+@import './composants/raccourcis.css';
+@import './composants/donut.css';
+@import './composants/verifications.css';
+@import './composants/chronologie.css';
+@import './composants/etapes.css';
+@import './composants/fenetres.css';
+@import './composants/toasts.css';
+@import './composants/notifications.css';
+@import './pages/simulateur.css';
+@import './composants/graphiques.css';
+@import './composants/carnet-ordres.css';
+@import './composants/interrupteur.css';
+@import './pages/connexion.css';
+@import './pages/extranet.css';
+@import './pages/impression.css';
+@import './pages/documents-officiels.css';
+@import './pages/portefeuille.css';
+@import './pages/cotation.css';
+@import './pages/instruments.css';
+@import './pages/societes.css';
+@import './pages/parametres.css';
+@import './pages/securite-acces.css';
+@import './pages/especes.css';
+@import './pages/ordres-bourse.css';
+@import './pages/reporting.css';
+@import './pages/tombees.css';
+@import './pages/comptabilite.css';
+@import './pages/conformite.css';
+
+@import './layout/responsive.css';

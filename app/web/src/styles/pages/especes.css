@@ -1,0 +1,430 @@
+/* Apports et retraits de liquidités : liste à onglets, fiche du mouvement, saisie avec soldes projetés. */
+
+.especes-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 16px;
+  align-items: start;
+}
+.especes-grille .piece-ref {
+  margin: -4px 0 8px;
+}
+.especes-grille td.nowrap {
+  white-space: nowrap;
+}
+.especes-grille .tbl tbody tr.selected td {
+  background: var(--primary-50);
+}
+.especes-grille .ellipse {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tbl td.debit {
+  color: var(--red);
+}
+.tbl td.credit {
+  color: var(--green);
+}
+.niveau-attendu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.niveau-attendu + .badge,
+.especes-grille td .badge + .badge {
+  margin-left: 4px;
+}
+
+/* Fiche */
+.detail-mouvement {
+  position: sticky;
+  top: 12px;
+  overflow: hidden;
+}
+.mouvement-entete {
+  padding: 16px 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #0a1f44, #133a7a 60%, #2856a3);
+  display: grid;
+  gap: 6px;
+}
+.mouvement-entete.apport {
+  background: linear-gradient(135deg, #0f6b4a, #17845a 60%, #2a9d6f);
+}
+.mouvement-entete.retrait {
+  background: linear-gradient(135deg, #0d3f91, #124fb2 60%, #3b6fc4);
+}
+.mouvement-entete .type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 13px;
+  opacity: 0.92;
+}
+.mouvement-entete .type svg {
+  width: 16px;
+  height: 16px;
+}
+.mouvement-entete .badge {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.montant-principal {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.mouvement-entete .small {
+  opacity: 0.85;
+}
+
+.soldes-compte {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.soldes-compte > div {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+.soldes-compte span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.soldes-compte strong {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.section-titre {
+  font-size: 11.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.circuit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+.circuit .etape {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 10px;
+  position: relative;
+  padding-bottom: 12px;
+}
+.circuit .etape:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 26px;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+.circuit .etape.validee:not(:last-child)::after {
+  background: var(--green);
+}
+.circuit .pastille {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 650;
+  background: var(--surface);
+  border: 2px solid var(--border-strong);
+  color: var(--muted);
+}
+.circuit .pastille svg {
+  width: 15px;
+  height: 15px;
+}
+.circuit .validee .pastille {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+.circuit .en_attente:first-of-type .pastille,
+.circuit .validee + .en_attente .pastille {
+  border-color: var(--amber);
+  color: var(--amber);
+  box-shadow: 0 0 0 4px var(--amber-50);
+}
+.circuit .rejetee .pastille {
+  border-color: var(--red);
+  color: var(--red);
+  background: var(--red-50);
+}
+
+.tbl.piece td,
+.tbl.piece th {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+/* Saisie */
+.modal.saisie-mouvement {
+  width: min(980px, 96vw);
+}
+.saisie-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 20px;
+  align-items: start;
+}
+.seg.type-mouvement {
+  width: 100%;
+}
+.seg.type-mouvement button {
+  flex: 1;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+}
+.seg.type-mouvement button svg {
+  width: 15px;
+  height: 15px;
+}
+.seg.type-mouvement button:disabled:not(.on) {
+  opacity: 0.45;
+}
+
+.compte-choisi {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid var(--primary-100);
+  background: var(--primary-50);
+  border-radius: 9px;
+  padding: 9px 12px;
+}
+.choix-compte {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.choix-compte .search {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  width: 100%;
+}
+.choix-compte ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+.choix-compte li button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 7px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.choix-compte li button:hover {
+  background: var(--primary-50);
+}
+.choix-compte .ellipse {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.choix-compte .vide {
+  padding: 10px;
+}
+
+.choix-compte .search:last-child {
+  border-bottom: 0;
+}
+
+.type-fixe {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 12px;
+  background: var(--bg);
+}
+.type-fixe svg {
+  width: 16px;
+  height: 16px;
+  color: var(--primary);
+}
+
+.saisie-lot {
+  max-width: 860px;
+}
+.ligne-lot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px auto;
+  gap: 10px;
+  align-items: start;
+}
+.ligne-virement {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+}
+.ligne-virement > :first-child {
+  grid-column: 1 / -1;
+}
+.ligne-ordre {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) auto;
+  gap: 10px;
+  align-items: start;
+}
+.ligne-ordre > :first-child {
+  grid-column: 1 / -1;
+}
+.saisie-lot .modal-foot .grow {
+  flex: 1;
+}
+
+.field .hint.erreur {
+  color: var(--red);
+}
+.detail-mouvement .lien {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.input.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.projection {
+  position: sticky;
+  top: 0;
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 9px;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--bg), var(--surface));
+}
+.projection.apport {
+  border-color: #bfe3d0;
+}
+.projection.retrait {
+  border-color: var(--primary-100);
+}
+.projection-titre {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.projection-titre svg {
+  width: 16px;
+  height: 16px;
+  color: var(--primary);
+}
+.projection .ligne {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.projection .ligne span {
+  color: var(--muted);
+}
+.projection.apport .ligne.mouvement strong {
+  color: var(--green);
+}
+.projection.retrait .ligne.mouvement strong {
+  color: var(--red);
+}
+.projection .separateur {
+  height: 1px;
+  background: var(--border-strong);
+}
+.projection .ligne.apres strong {
+  font-size: 15px;
+}
+.projection .ligne.negatif strong {
+  color: var(--red);
+}
+
+/* Éditions (EXF-049) : liens avec icône d'imprimante, à droite de la zone d'actions. */
+.actions-especes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.liens-edition {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.liens-edition button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--primary);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.liens-edition button:hover {
+  text-decoration: underline;
+}
+.liens-edition svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 1280px) {
+  .especes-grille {
+    grid-template-columns: 1fr;
+  }
+  .detail-mouvement {
+    position: static;
+  }
+}
+@media (max-width: 760px) {
+  .saisie-grille {
+    grid-template-columns: 1fr;
+  }
+}

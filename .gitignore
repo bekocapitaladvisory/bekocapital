@@ -1,0 +1,27 @@
+*.bak
+migration/output/
+*.bacpac
+migration/.env
+migration/form-harvest/.env
+migration/output/form-harvest/
+migration/form-harvest/recordings/
+migration/output/playwright-auth.json
+migration/sqlserver-data/
+
+# Données personnelles du personnel et captures d'Atlantis pouvant montrer des clients
+docs/FICHE DE PROFIL PAR UTILISATEUR.xlsx
+migration/etl/44_utilisateurs_beko.sql
+docs/atlantis screenshots/
+
+# Application : secrets et fichiers produits
+app/api/.env
+app/comptes-recette.local.txt
+app/simulation/.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+dist/
+
+# Fichiers du Finder et dépendances réinstallables
+.DS_Store
+node_modules/

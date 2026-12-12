@@ -1,0 +1,42 @@
+/* ---------- Bibliothèque d'états (EXF-260, EXF-264) ---------- */
+.bibliotheque-grille {
+  grid-template-columns: 280px minmax(0, 1fr);
+  align-items: start;
+}
+.criteres-etat {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.card-head h3 svg {
+  width: 15px;
+  height: 15px;
+  vertical-align: -2px;
+  margin-right: 6px;
+}
+.modal.visionneuse-etat {
+  width: min(1180px, calc(100vw - 48px));
+  height: calc(100vh - 60px - 48px);
+  display: flex;
+  flex-direction: column;
+}
+.visionneuse-cadre {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: var(--bg);
+}
+
+/* Mailing : listes de destinataires et message d'un envoi */
+.mailing-apercu {
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-top: 8px;
+}
+.mailing-message {
+  white-space: pre-wrap;
+  max-height: 160px;
+  overflow: auto;
+}

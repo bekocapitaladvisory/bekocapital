@@ -1,0 +1,15 @@
+/* ---------- Charts ---------- */
+.chart-tip {
+  position: absolute;
+  top: 8px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-lg);
+  padding: 8px 10px;
+  min-width: 170px;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}

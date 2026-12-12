@@ -1,0 +1,19 @@
+{
+  "name": "beko-form-harvest",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "harvest": "node harvest.mjs",
+    "harvest:headed": "HEADLESS=false node harvest.mjs",
+    "codegen": "bash codegen.sh",
+    "codegen:auth": "bash codegen.sh --save-auth",
+    "flows": "node run-flows.mjs",
+    "flows:headed": "HEADLESS=false node run-flows.mjs",
+    "harvest:receive": "node receive-harvest.mjs",
+    "harvest:merge": "node merge-manual-harvest.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "dotenv": "^16.4.5"
+  }
+}

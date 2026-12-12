@@ -1,0 +1,58 @@
+/* ---------- Alerts list ---------- */
+.alert-item {
+  display: flex;
+  gap: 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid #eef0f3;
+  align-items: flex-start;
+}
+.alert-item:last-child {
+  border-bottom: 0;
+}
+.alert-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.alert-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.banner {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.banner svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.banner.warn {
+  background: var(--amber-50);
+  color: #6e4609;
+  border: 1px solid #f1d9ad;
+}
+.banner.danger {
+  background: var(--red-50);
+  color: #7d211b;
+  border: 1px solid #efc4bf;
+}
+.banner.info {
+  background: var(--primary-50);
+  color: var(--primary-700);
+  border: 1px solid var(--primary-100);
+}
+.banner.ok {
+  background: var(--green-50);
+  color: #0f5a3d;
+  border: 1px solid #bfe3d0;
+}

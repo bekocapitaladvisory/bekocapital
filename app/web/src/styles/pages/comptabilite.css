@@ -1,0 +1,89 @@
+/* Comptabilité : pièces et lots (liste + fiche), plan de comptes, schémas, périodes, contrôles. */
+
+.compta-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 16px;
+  align-items: start;
+}
+.compta-grille > .fiche-compta {
+  position: sticky;
+  top: 12px;
+  scroll-margin-top: 12px;
+}
+@media (max-width: 1180px) {
+  .compta-grille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compta-grille > .fiche-compta {
+    position: static;
+  }
+}
+.compta-grille td.nowrap {
+  white-space: nowrap;
+}
+.compta-grille .tbl tbody tr {
+  cursor: pointer;
+}
+.compta-grille .card > .table-wrap .tbl tbody tr.selected td {
+  background: var(--primary-50);
+}
+.compta-grille .detail-mouvement .tbl tbody tr {
+  cursor: default;
+}
+.compta-filtres {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.compta-filtres .input {
+  width: auto;
+}
+.compta-filtres .search {
+  flex: 1 1 220px;
+}
+.ellipse-large {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tbl tr.total td {
+  border-top: 2px solid var(--border);
+  background: var(--surface-2, #f7f8fa);
+}
+.tbl tr.rubrique td {
+  background: var(--primary-50);
+}
+.lien-compta {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--primary);
+  cursor: pointer;
+  font-size: inherit;
+}
+.lien-compta:hover {
+  text-decoration: underline;
+}
+.liste-simple {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+
+/* Schémas : une carte par version */
+.schema-compta {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.schema-compta.passe {
+  opacity: 0.65;
+}
+.compta-grille-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}

@@ -1,0 +1,269 @@
+/* ---------- Puces de rôle et d’agence, menu de choix ---------- */
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition:
+    padding 0.15s,
+    box-shadow 0.15s;
+}
+.role-chip:has(.role-remove) {
+  padding-right: 4px;
+}
+.role-remove {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.45;
+  transition:
+    opacity 0.12s,
+    background 0.12s;
+}
+.role-remove svg {
+  width: 12px;
+  height: 12px;
+}
+.role-chip:hover .role-remove {
+  opacity: 0.8;
+}
+.role-remove:hover {
+  opacity: 1 !important;
+  background: rgba(0, 0, 0, 0.1);
+}
+.role-chip:hover {
+  box-shadow: 0 1px 4px rgba(16, 24, 40, 0.1);
+}
+
+.r-navy {
+  color: var(--navy-900);
+  background: var(--navy-100);
+  border-color: #cfd9e8;
+}
+.r-blue {
+  color: var(--primary);
+  background: var(--primary-50);
+  border-color: var(--primary-100);
+}
+.r-violet {
+  color: var(--violet);
+  background: var(--violet-50);
+  border-color: #e0d6f3;
+}
+.r-teal {
+  color: #0f6e74;
+  background: #e5f4f4;
+  border-color: #c8e6e7;
+}
+.r-green {
+  color: var(--green);
+  background: var(--green-50);
+  border-color: #cbe8d8;
+}
+.r-red {
+  color: var(--red);
+  background: var(--red-50);
+  border-color: #f2d1cd;
+}
+.r-amber {
+  color: var(--amber);
+  background: var(--amber-50);
+  border-color: #f1dfbd;
+}
+.r-gold {
+  color: #7a5f17;
+  background: var(--gold-50);
+  border-color: #ecdcae;
+}
+.r-grey {
+  color: #4f5a6c;
+  background: #eef0f3;
+  border-color: #e0e3e8;
+}
+
+.role-add-wrap {
+  position: relative;
+}
+.role-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 13px;
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.role-add svg {
+  width: 13px;
+  height: 13px;
+  transition: transform 0.15s;
+}
+.role-add:hover,
+.role-add.on {
+  border-style: solid;
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-50);
+}
+.role-add.on svg {
+  transform: rotate(45deg);
+}
+.role-menu {
+  position: fixed;
+  z-index: 120;
+  width: 340px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  animation: pop 0.12s ease;
+}
+.role-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background 0.1s;
+}
+.role-menu-item:hover,
+.role-menu-item:focus-visible {
+  background: var(--bg);
+  outline: 0;
+}
+.role-menu-item .grow {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.role-menu-item .grow small {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: normal;
+}
+.role-menu-item .mono {
+  font-size: 10.5px;
+}
+.role-menu-groupe {
+  padding: 10px 10px 4px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.role-menu-groupe:first-child {
+  padding-top: 4px;
+}
+.role-menu-recherche {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px -6px 4px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: #fff;
+  color: var(--muted);
+}
+.role-menu-recherche svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.role-menu-recherche input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+}
+.role-menu-vide {
+  padding: 14px 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+.role-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: currentColor;
+  border: 0;
+}
+
+.agence-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: #3d4757;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.agence-chip svg {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+}
+.agence-chip:not(.statique):hover,
+.agence-chip.on {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-50);
+}
+.agence-chip:not(.statique):hover svg,
+.agence-chip.on svg {
+  color: var(--primary);
+}
+.agence-chip.statique {
+  cursor: default;
+}

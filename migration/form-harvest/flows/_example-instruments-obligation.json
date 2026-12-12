@@ -1,0 +1,11 @@
+{
+  "id": "instruments-obligation-ajouter",
+  "name": "Instruments financiers — onglet Obligations — Ajouter (example — edit selectors from codegen)",
+  "steps": [
+    { "goto": "http://192.168.1.97:3050/#/ui/sgi/instruments-financiers" },
+    { "clickRole": { "role": "tab", "name": "Obligations" } },
+    { "waitMs": 600 },
+    { "clickRole": { "role": "button", "name": "Ajouter" } },
+    { "waitMs": 1000 }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "clients-ouverture-compte-pp",
+  "name": "Ouverture de Compte → Personne Physique",
+  "steps": [
+    { "gotoPath": "/ui/dashboard" },
+    { "waitForSpa": { "timeoutMs": 120000, "strict": true } },
+    { "openOuvertureCompte": true },
+    { "waitForSpa": { "timeoutMs": 60000, "strict": false } },
+    { "clickRole": { "role": "button", "name": "Personne Physique" } },
+    { "waitMs": 1500 }
+  ],
+  "tabs": [
+    "Informations du Compte",
+    "Informations Bancaires",
+    "Profil D'investissement",
+    "Barème Tarifaire"
+  ]
+}

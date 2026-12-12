@@ -1,0 +1,129 @@
+/* ---------- Instruments financiers : titres et émetteurs ---------- */
+.instruments-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 16px;
+  align-items: start;
+}
+.instruments-grille > .card:last-child {
+  position: sticky;
+  top: calc(var(--haut-collant) + 16px);
+  max-height: calc(100vh - var(--haut-collant) - 32px);
+  overflow-y: auto;
+}
+
+.onglets-defilants {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}
+.filtres-instruments {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.titre-section {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.titre-section svg {
+  width: 14px;
+  height: 14px;
+}
+
+.statut-titre {
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+/* Formulaires titre / émetteur */
+.bloc-formulaire {
+  margin: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+.bloc-formulaire > legend {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.form-grid.trois {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.titre-case {
+  align-self: end;
+  gap: 8px;
+  padding-bottom: 9px;
+  cursor: pointer;
+}
+
+/* Tableau d'amortissement */
+.tableau-resume {
+  margin-top: 10px;
+  gap: 8px;
+}
+.modal.tableau-amortissement {
+  width: 1180px;
+}
+.tableau-echeances td {
+  white-space: nowrap;
+}
+.tableau-echeances tr.differe td {
+  color: var(--muted);
+}
+.tableau-echeances td:has(> .cellule-tableau) {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+.cellule-tableau {
+  width: 140px;
+  padding: 4px 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cellule-tableau[type='date'] {
+  width: 140px;
+  text-align: left;
+}
+.cellule-tableau.corrige {
+  border-color: var(--amber);
+  background: #fff8e6;
+}
+.bilan-tableau {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  justify-content: flex-end;
+}
+.vide-tableau {
+  padding: 28px 0;
+  text-align: center;
+}
+.liste-erreurs {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+@media (max-width: 1200px) {
+  .instruments-grille {
+    grid-template-columns: 1fr;
+  }
+  .instruments-grille > .card:last-child {
+    position: static;
+    max-height: none;
+  }
+  .form-grid.trois {
+    grid-template-columns: 1fr 1fr;
+  }
+}

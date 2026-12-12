@@ -1,0 +1,21 @@
+/* ---------- Séances : résumé de séance par rubriques ---------- */
+.tbl.resume-seance tr.groupe td {
+  background: var(--bg);
+  font-weight: 650;
+  color: var(--navy-900);
+  border-top: 1px solid var(--border-strong);
+}
+.tbl.resume-seance tr.nul td {
+  color: var(--faint);
+}
+
+/* ---------- Cotation : grille de saisie des cours ---------- */
+.cours-input {
+  width: 110px;
+  padding: 4px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.tbl td.num:has(> .cours-input) {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}

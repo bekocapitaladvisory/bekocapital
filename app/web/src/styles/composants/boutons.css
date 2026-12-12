@@ -1,0 +1,238 @@
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--green);
+  background: linear-gradient(
+    135deg,
+    #1d9a6b 0%,
+    var(--green) 48%,
+    var(--green-700) 100%
+  );
+  color: #fff;
+  cursor: pointer;
+  font-weight: 550;
+  font-size: 13.5px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(15, 107, 73, 0.22);
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.btn:hover:not(:disabled) {
+  background: linear-gradient(
+    135deg,
+    var(--green) 0%,
+    var(--green-700) 52%,
+    #0a5a3d 100%
+  );
+  border-color: var(--green-700);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(15, 107, 73, 0.32);
+  transform: translateY(-1px);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 1px 3px rgba(15, 107, 73, 0.24);
+}
+.btn:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--green-ring);
+}
+.btn svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.15s;
+}
+.btn.primary {
+  background: linear-gradient(
+    135deg,
+    #1a6fd4 0%,
+    var(--primary) 45%,
+    var(--primary-700) 100%
+  );
+  border-color: var(--primary);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(18, 79, 178, 0.22);
+}
+.btn.primary:hover:not(:disabled) {
+  background: linear-gradient(
+    135deg,
+    var(--primary) 0%,
+    var(--primary-700) 55%,
+    #0a3580 100%
+  );
+  border-color: var(--primary-700);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(18, 79, 178, 0.32);
+}
+.btn.primary:focus-visible {
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+.btn.close {
+  background: linear-gradient(
+    135deg,
+    #e8564c 0%,
+    var(--red) 48%,
+    var(--red-700) 100%
+  );
+  border-color: var(--red);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(154, 46, 39, 0.22);
+}
+.btn.close:hover:not(:disabled) {
+  background: linear-gradient(
+    135deg,
+    var(--red) 0%,
+    var(--red-700) 52%,
+    #7a261f 100%
+  );
+  border-color: var(--red-700);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(154, 46, 39, 0.32);
+}
+.btn.close:focus-visible {
+  box-shadow: 0 0 0 3px var(--red-ring);
+}
+.btn.gold {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--navy-950);
+  box-shadow: 0 2px 6px rgba(181, 168, 18, 0.22);
+}
+.btn.gold:hover:not(:disabled) {
+  background: #d4af4f;
+  border-color: #d4af4f;
+  color: var(--navy-950);
+  box-shadow: 0 6px 16px rgba(169, 134, 44, 0.3);
+}
+.btn.danger {
+  background: linear-gradient(
+    135deg,
+    #e8564c 0%,
+    var(--red) 48%,
+    var(--red-700) 100%
+  );
+  border-color: var(--red);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(154, 46, 39, 0.22);
+}
+.btn.danger:hover:not(:disabled) {
+  background: linear-gradient(
+    135deg,
+    var(--red) 0%,
+    var(--red-700) 52%,
+    #7a261f 100%
+  );
+  border-color: var(--red-700);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(154, 46, 39, 0.32);
+}
+.btn.danger:focus-visible {
+  box-shadow: 0 0 0 3px var(--red-ring);
+}
+.btn.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text);
+  box-shadow: none;
+}
+.btn.ghost:hover:not(:disabled) {
+  background: var(--bg);
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+  color: var(--text);
+}
+/* Couleur selon l'action : success = valider/ajouter, warning = modifier/corriger,
+   info = consulter/exporter/imprimer, violet = importer/paramétrer/naviguer,
+   danger/close = annuler/retirer/rejeter, primary = créer/enregistrer. */
+.btn.success {
+  background: linear-gradient(135deg, #1d9a6b 0%, var(--green) 48%, var(--green-700) 100%);
+  border-color: var(--green);
+}
+.btn.warning {
+  background: linear-gradient(135deg, #f39a3d 0%, var(--orange) 50%, var(--orange-700) 100%);
+  border-color: var(--orange);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(184, 93, 7, 0.24);
+}
+.btn.warning:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--orange) 0%, var(--orange-700) 55%, #8f4704 100%);
+  border-color: var(--orange-700);
+  box-shadow: 0 6px 16px rgba(184, 93, 7, 0.32);
+}
+.btn.warning:focus-visible {
+  box-shadow: 0 0 0 3px var(--orange-ring);
+}
+.btn.info {
+  background: linear-gradient(135deg, #21b3c1 0%, var(--teal) 50%, var(--teal-700) 100%);
+  border-color: var(--teal);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(10, 111, 122, 0.24);
+}
+.btn.info:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--teal) 0%, var(--teal-700) 55%, #07535b 100%);
+  border-color: var(--teal-700);
+  box-shadow: 0 6px 16px rgba(10, 111, 122, 0.32);
+}
+.btn.info:focus-visible {
+  box-shadow: 0 0 0 3px var(--teal-ring);
+}
+.btn.violet {
+  background: linear-gradient(135deg, #9579e6 0%, var(--violet-600) 45%, var(--violet-700) 100%);
+  border-color: var(--violet-600);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(90, 63, 163, 0.24);
+}
+.btn.violet:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--violet-600) 0%, var(--violet-700) 55%, #44307d 100%);
+  border-color: var(--violet-700);
+  box-shadow: 0 6px 16px rgba(90, 63, 163, 0.32);
+}
+.btn.violet:focus-visible {
+  box-shadow: 0 0 0 3px var(--violet-ring);
+}
+.btn.subtle {
+  background: linear-gradient(135deg, #5c6bc9 0%, var(--indigo) 50%, var(--indigo-700) 100%);
+  border-color: var(--indigo);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(47, 61, 143, 0.24);
+}
+.btn.subtle:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--indigo) 0%, var(--indigo-700) 55%, #232e6e 100%);
+  border-color: var(--indigo-700);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(47, 61, 143, 0.32);
+}
+.btn:hover:not(:disabled) svg {
+  transform: scale(1.08);
+}
+.btn .faint {
+  color: inherit;
+  opacity: 0.75;
+}
+.btn.sm {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.btn.sm svg {
+  width: 14px;
+  height: 14px;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn.block {
+  width: 100%;
+}

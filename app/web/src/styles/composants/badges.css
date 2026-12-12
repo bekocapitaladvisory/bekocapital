@@ -1,0 +1,51 @@
+/* ---------- Badges ---------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 20px;
+  white-space: nowrap;
+  line-height: 18px;
+}
+.badge .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.b-green {
+  color: var(--green);
+  background: var(--green-50);
+}
+.b-red {
+  color: var(--red);
+  background: var(--red-50);
+}
+.b-amber {
+  color: var(--amber);
+  background: var(--amber-50);
+}
+.b-blue {
+  color: var(--blue);
+  background: var(--blue-50);
+}
+.b-violet {
+  color: var(--violet);
+  background: var(--violet-50);
+}
+.b-grey {
+  color: #4f5a6c;
+  background: #eef0f3;
+}
+.b-navy {
+  color: #fff;
+  background: var(--primary);
+}
+.b-gold {
+  color: #7a5f17;
+  background: var(--gold-50);
+  border: 1px solid #ecdcae;
+}

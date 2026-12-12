@@ -1,0 +1,324 @@
+/* ---------- Tombées de coupons : calendrier, liste détaillée, bandeau défilant ---------- */
+.cal-barre {
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cal-barre form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cal-barre .field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #e8edf5;
+}
+.cal-barre input,
+.cal-barre select {
+  min-height: 32px;
+  padding: 5px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+}
+.cal-barre input:focus,
+.cal-barre select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(91, 143, 230, 0.45);
+}
+.cal-barre .field {
+  flex: 0 0 auto;
+}
+.cal-barre select {
+  width: auto;
+  max-width: 210px;
+}
+.cal-barre input[type='date'] {
+  width: 128px;
+}
+/* Liste détaillée : filtres, « Afficher » et éditions sur une seule ligne ; les listes cèdent la place. */
+.cal-barre.liste {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.cal-barre.liste .field.choix {
+  flex: 0 1 auto;
+  min-width: 70px;
+}
+.cal-barre.liste .field.choix select {
+  width: 100%;
+}
+.cal-barre.liste .btn {
+  flex-shrink: 0;
+}
+.cal-barre select option {
+  color: var(--text);
+  background: #fff;
+}
+.cal-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+/* Même hauteur que les champs voisins (32 px), alignée sur leur bas. */
+.cal-barre .segmente {
+  align-self: flex-end;
+  height: 32px;
+  padding: 2px;
+  box-sizing: border-box;
+}
+.cal-barre .segmente button {
+  padding: 0 14px;
+  font-size: 12.5px;
+}
+.cal-barre > select,
+.cal-barre > .btn {
+  height: 32px;
+}
+
+.cal-titre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.cal-titre h3 {
+  margin: 0;
+  font-size: 16px;
+  min-width: 220px;
+  text-align: center;
+  text-transform: capitalize;
+}
+.cal-legende {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.cal-legende i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.cal-legende i.seance { background: var(--green); }
+.cal-legende i.paiement { background: var(--primary); }
+.cal-legende i.aujourdhui { background: #c7ccd4; }
+
+.cal-grille {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.cal-entete {
+  font-size: 11.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: var(--table-chrome);
+  border-radius: 6px;
+  padding: 6px;
+  text-align: center;
+}
+.cal-jour {
+  min-height: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 6px 7px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.cal-grille.semaine .cal-jour {
+  min-height: 160px;
+}
+.cal-jour:hover {
+  border-color: var(--primary);
+}
+.cal-jour.hors-mois {
+  opacity: 0.45;
+}
+.cal-jour.aujourdhui {
+  background: #eceef2;
+}
+.cal-jour.paiement {
+  background: var(--primary-50);
+  border-color: var(--primary-100);
+}
+.cal-jour.seance {
+  background: var(--green-50);
+  border-color: var(--green);
+}
+.cal-jour.choisi {
+  box-shadow: 0 0 0 2px var(--primary-ring);
+  border-color: var(--primary);
+}
+.cal-numero {
+  font-weight: 650;
+  font-size: 13px;
+}
+.cal-jour.paiement .cal-numero {
+  color: var(--primary);
+}
+.cal-jour.seance .cal-numero {
+  color: var(--green-700);
+}
+.cal-resume {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  color: var(--primary-700);
+  line-height: 1.3;
+}
+.cal-resume b,
+.cal-tombee b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.cal-tombee {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  background: var(--primary);
+  color: #fff;
+  border-radius: 5px;
+  padding: 3px 6px;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cal-tombee.payee {
+  background: var(--green);
+}
+.cal-dessous {
+  margin-top: 16px;
+}
+.cal-dessous h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.scroll-x {
+  overflow-x: auto;
+}
+.tbl tr.sous-total td {
+  font-weight: 650;
+}
+/* Treize colonnes sur une page paysage : corps resserré, en-têtes sur deux lignes, titre borné. */
+.edition-table.edition-tombees {
+  table-layout: auto;
+  font-size: 8.5px;
+}
+.edition-tombees th {
+  font-size: 7px;
+  white-space: normal;
+  vertical-align: bottom;
+  padding: 4px 3px;
+  line-height: 1.2;
+}
+.edition-tombees td {
+  padding: 3px;
+}
+.edition-tombees td.titre {
+  max-width: 34mm;
+  overflow-wrap: anywhere;
+}
+.edition-tombees tr.groupe td {
+  font-size: 9px;
+}
+.edition-table tr.sous-total td {
+  font-weight: 650;
+  border-top: 1px solid #9aa3af;
+  background: #fafbfc;
+}
+
+/* Bandeau défilant (EXF-040), sous l'en-tête de l'écran commun */
+.bandeau-tombees {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 32px;
+  background: linear-gradient(90deg, var(--navy-900) 0%, var(--navy-800) 100%);
+  color: #fff;
+  font-size: 12.5px;
+  overflow: hidden;
+}
+.bandeau-tombees.cliquable {
+  cursor: pointer;
+}
+.bandeau-libelle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 100%;
+  padding: 0 14px;
+  background: var(--gold);
+  color: var(--navy-950);
+  font-weight: 700;
+}
+.bandeau-libelle svg {
+  width: 15px;
+  height: 15px;
+}
+.bandeau-defile {
+  flex: 1;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+}
+.bandeau-piste {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: bandeau-defilement linear infinite;
+}
+.bandeau-tombees:hover .bandeau-piste {
+  animation-play-state: paused;
+}
+.bandeau-copie {
+  display: inline-flex;
+}
+.bandeau-element {
+  padding: 0 28px;
+  border-right: 1px solid rgba(255, 255, 255, 0.18);
+}
+.bandeau-element b {
+  color: var(--gold);
+}
+.bandeau-element em {
+  margin-left: 8px;
+  font-style: normal;
+  color: #9cc3ff;
+}
+@keyframes bandeau-defilement {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bandeau-piste {
+    animation: none;
+  }
+  .bandeau-copie[aria-hidden='true'] {
+    display: none;
+  }
+}
+@media print {
+  .bandeau-tombees {
+    display: none;
+  }
+}
