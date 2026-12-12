@@ -11,6 +11,7 @@ export async function construireApp(config: Config, pool: Pool) {
   const app = Fastify({
     logger: config.NODE_ENV === 'test' ? false : { redact: ['req.headers.cookie', 'req.body'] },
     bodyLimit: 1_000_000,
+    trustProxy: config.PROXY_DE_CONFIANCE,
   });
 
   await app.register(cookie);

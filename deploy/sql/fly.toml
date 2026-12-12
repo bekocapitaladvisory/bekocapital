@@ -1,0 +1,21 @@
+# SQL Server de la démonstration en ligne. Sans service public : l'API le joint sur le réseau privé de Fly
+# (beko-capital-sql.internal:1433). Secret : MSSQL_SA_PASSWORD.
+app = "beko-capital-sql"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  ACCEPT_EULA = "Y"
+  MSSQL_PID = "Developer"
+  MSSQL_MEMORY_LIMIT_MB = "1536"
+
+[mounts]
+  source = "beko_sql"
+  destination = "/var/opt/mssql"
+  initial_size = "5gb"
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "2048mb"

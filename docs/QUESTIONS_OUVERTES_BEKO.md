@@ -2687,6 +2687,23 @@ _Suite, 8 décembre 2026 : les relevés et la facture sont livrés (Q-76) ; la q
 
 **Proposition.** Garder ces choix pour la recette ; le responsable conformité classe d’abord les 34 alertes reprises dont l’objet a été annulé, avec un motif écrit.
 
+### Q-91 — Démonstration en ligne pour l'équipe de Douala (A)
+
+**Constat.** Le 12 décembre 2026, l'application est mise en ligne pour que l'équipe la suive pendant le développement : web sur Vercel, API et SQL Server sur Fly.io (Francfort), voir `app/README.md` › Démonstration en ligne.
+
+**Choix faits en attendant.**
+
+1. **Données.** La base en ligne est une copie de la base locale, anonymisée par `deploy/anonymiser.sql` : noms, dates de naissance, pièces, NIU, RCCM, adresses, courriels, téléphones, comptes bancaires, proches, employeurs et apporteurs sont fictifs ; les noms sont aussi remplacés dans le journal d'audit et l'historique des fiches ; chaque document pointe vers un fichier de démonstration. Les photos et signatures des clients ne quittent pas le poste. BEKO, les sociétés du marché, les titres, les montants et les utilisateurs (l'équipe) gardent leurs valeurs.
+2. **Journal d'audit.** Sur cette copie seulement, les triggers d'ajout seul sont suspendus le temps de l'anonymisation, puis rétablis. La base locale `Beko` n'est jamais modifiée.
+3. **Accès.** Ouvert depuis toute adresse, avec un compte : l'API tourne en mode développement (`CONTROLE_PLAGES_ADRESSES=inactif`, interdit en production), le cookie de session reste réservé au HTTPS (`COOKIE_SECURISE`). Les pages portent `noindex`.
+4. **Courriels.** Écrits sur le volume de l'API (`MAIL_TRANSPORT=fichier`) : aucun ne part.
+5. **SQL Server.** Édition Developer, prévue pour l'essai et non pour la production ; joint seulement sur le réseau privé de Fly.
+6. **Service de simulation.** Pas déployé : `/api/sante` le dit indisponible.
+
+**Questions.** Faut-il restreindre l'accès aux adresses du bureau de Douala ? Qui, dans l'équipe, reçoit un compte ?
+
+**Proposition.** Garder cette démonstration jusqu'à la recette ; l'environnement de production sera installé à part, avec ses propres données et le contrôle des plages d'adresses.
+
 ---
 
 ## Ce qui débloque le plus de travail

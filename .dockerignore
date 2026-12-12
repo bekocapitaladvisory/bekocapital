@@ -1,0 +1,16 @@
+# Contexte de construction de l'image de l'API (deploy/api/Dockerfile) : le code de l'API et les fichiers de démonstration.
+**/node_modules
+**/.env
+**/dist
+.git
+.cursor
+docs
+migration
+prototype
+app/simulation
+app/comptes-recette.local.txt
+app/api/test
+app/api/scripts
+app/web/*
+!app/web/package.json
+deploy/.sortie

@@ -3,6 +3,12 @@ import { z } from 'zod';
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
+  /** Adresse d'écoute ; 0.0.0.0 derrière le proxy d'un hébergeur. */
+  HOTE: z.string().min(1).default('127.0.0.1'),
+  /** Derrière un proxy (Fly.io, Vercel) : l'adresse du client est lue dans X-Forwarded-For. */
+  PROXY_DE_CONFIANCE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  /** Cookie de session en HTTPS seul ; toujours vrai en production. */
+  COOKIE_SECURISE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   DB_SERVER: z.string().min(1),
   DB_PORT: z.coerce.number().int().positive().default(1433),
   DB_NAME: z.string().min(1).default('Beko'),

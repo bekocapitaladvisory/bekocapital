@@ -1,0 +1,47 @@
+# API de la démonstration en ligne, jointe par l'application web de Vercel (réécriture de /api).
+# Mode développement : la démonstration est ouverte sans contrôle des plages d'adresses, ce que la production refuse.
+# Aucun courriel ne part : ils sont écrits sur le volume. Secrets : DB_PASSWORD, JWT_SECRET.
+app = "beko-capital-api"
+primary_region = "fra"
+
+[env]
+  NODE_ENV = "development"
+  PORT = "8080"
+  HOTE = "0.0.0.0"
+  PROXY_DE_CONFIANCE = "true"
+  COOKIE_SECURISE = "true"
+  CONTROLE_PLAGES_ADRESSES = "inactif"
+  DB_SERVER = "beko-capital-sql.internal"
+  DB_PORT = "1433"
+  DB_NAME = "Beko"
+  DB_USER = "sa"
+  DB_TRUST_SERVER_CERTIFICATE = "true"
+  SESSION_MINUTES = "30"
+  DOCUMENTS_RACINE = "/data/documents"
+  DOCUMENTS_TAILLE_MAX_MO = "10"
+  MAILING = "actif"
+  MAIL_TRANSPORT = "fichier"
+  MAIL_DOSSIER = "/data/courriels"
+
+[mounts]
+  source = "beko_fichiers"
+  destination = "/data"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "30s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/sante"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -47,7 +47,7 @@ export function creerSession(config: Config, pool: Pool): Session {
     reponse.setCookie(COOKIE, valeur, {
       httpOnly: true,
       sameSite: 'strict',
-      secure: config.NODE_ENV === 'production',
+      secure: config.NODE_ENV === 'production' || config.COOKIE_SECURISE,
       path: '/api',
       maxAge: config.SESSION_MINUTES * 60,
     });

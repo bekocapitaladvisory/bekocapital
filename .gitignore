@@ -21,6 +21,7 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 dist/
+deploy/.sortie/
 
 # Fichiers du Finder et dépendances réinstallables
 .DS_Store

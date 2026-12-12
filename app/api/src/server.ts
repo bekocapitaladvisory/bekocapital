@@ -25,7 +25,7 @@ const arreter = async () => {
 process.on('SIGINT', arreter);
 process.on('SIGTERM', arreter);
 
-await app.listen({ port: config.PORT, host: '127.0.0.1' });
+await app.listen({ port: config.PORT, host: config.HOTE });
 
 if (config.ALERTES_ECHEANCE === 'actif') taches.push(planifierAlertesEcheance(pool, app.log));
 if (config.MAILING === 'actif') {
