@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci -w app/web",
+  "buildCommand": "npm run build -w app/web",
+  "outputDirectory": "app/web/dist",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://beko-capital-api.fly.dev/api/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
+  ]
+}
