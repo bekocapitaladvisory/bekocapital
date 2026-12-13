@@ -1,30 +1,47 @@
 import createGlobe, { type COBEOptions, type Globe } from 'cobe';
 import { useEffect, useRef } from 'react';
 
-/** Siège et places CEMAC, puis bureaux BEKO (Londres, Afrique du Sud) et autres connexions marché. */
+/** Siège CEMAC, réseau BEKO et places marché ; Amériques pour les flux transatlantiques. */
 const HUBS: { lat: number; lon: number; w: number }[] = [
-  { lat: 4.05, lon: 9.7, w: 1.2 }, // Douala
-  { lat: 3.87, lon: 11.52, w: 1 }, // Yaoundé
-  { lat: 6.37, lon: 2.43, w: 0.85 }, // Cotonou
-  { lat: 5.36, lon: -4.01, w: 0.9 }, // Abidjan
-  { lat: 14.69, lon: -17.44, w: 0.75 }, // Dakar
-  { lat: 6.45, lon: 3.39, w: 0.8 }, // Lagos
-  { lat: 48.86, lon: 2.35, w: 0.75 }, // Paris
-  { lat: 51.51, lon: -0.13, w: 1.05 }, // Londres
-  { lat: -26.2, lon: 28.05, w: 1.05 }, // Johannesburg
-  { lat: 1.29, lon: 103.85, w: 0.5 }, // Singapour
-  { lat: -1.29, lon: 36.82, w: 0.6 }, // Nairobi
-  { lat: 40.71, lon: -74.01, w: 0.55 }, // New York
+  { lat: 4.05, lon: 9.7, w: 1.2 }, // 0 Douala
+  { lat: 3.87, lon: 11.52, w: 1 }, // 1 Yaoundé
+  { lat: 6.37, lon: 2.43, w: 0.85 }, // 2 Cotonou
+  { lat: 5.36, lon: -4.01, w: 0.9 }, // 3 Abidjan
+  { lat: 14.69, lon: -17.44, w: 0.75 }, // 4 Dakar
+  { lat: 6.45, lon: 3.39, w: 0.8 }, // 5 Lagos
+  { lat: 48.86, lon: 2.35, w: 0.75 }, // 6 Paris
+  { lat: 51.51, lon: -0.13, w: 1.05 }, // 7 Londres
+  { lat: -26.2, lon: 28.05, w: 1.05 }, // 8 Johannesburg
+  { lat: 1.29, lon: 103.85, w: 0.5 }, // 9 Singapour
+  { lat: -1.29, lon: 36.82, w: 0.6 }, // 10 Nairobi
+  { lat: 40.71, lon: -74.01, w: 0.65 }, // 11 New York
+  { lat: 25.76, lon: -80.19, w: 0.7 }, // 12 Miami
+  { lat: 19.43, lon: -99.13, w: 0.65 }, // 13 Mexico
+  { lat: -23.55, lon: -46.63, w: 0.75 }, // 14 São Paulo
+  { lat: -34.61, lon: -58.38, w: 0.7 }, // 15 Buenos Aires
+  { lat: 4.71, lon: -74.07, w: 0.6 }, // 16 Bogotá
+  { lat: 43.65, lon: -79.38, w: 0.6 }, // 17 Toronto
 ];
 
 const FLOWS: [number, number][] = [
+  // Afrique & Europe (existants)
   [0, 1], [0, 2], [0, 3], [0, 5], [0, 7], [0, 8],
   [1, 4], [2, 5], [3, 6], [6, 7],
-  [4, 8], [7, 8], [5, 10], [6, 11], [7, 11],
-  [1, 3], [2, 4],
+  [4, 8], [7, 8], [5, 10], [1, 3], [2, 4],
+  // Amérique du Nord
+  [11, 12], [11, 13], [11, 17], [12, 13], [13, 17],
+  // Amérique du Sud
+  [14, 15], [14, 16], [15, 16], [13, 16],
+  // Continent → continent (Amériques)
+  [12, 14], [11, 14], [12, 15], [13, 14],
+  // Atlantique Nord (Europe ↔ Amérique du Nord)
+  [7, 11], [7, 12], [6, 11], [6, 12], [7, 17],
+  // Atlantique Sud & équatorial (Afrique ↔ Amériques)
+  [4, 12], [4, 14], [3, 14], [5, 12], [0, 12], [0, 14],
+  [8, 14], [8, 15],
+  // Pont transpacifique léger (marché)
+  [9, 11], [9, 14],
 ];
-
-const OR = (h: (typeof HUBS)[number]) => [h.lat, h.lon] as [number, number];
 
 const DEG = Math.PI / 180;
 const THETA = 0.22;
@@ -75,16 +92,10 @@ const OPTIONS_BASE: Omit<COBEOptions, 'width' | 'height' | 'devicePixelRatio' | 
   mapBrightness: 10,
   mapBaseBrightness: 0.05,
   baseColor: [0.05, 0.14, 0.32],
-  markerColor: [0.79, 0.64, 0.25],
   glowColor: [0.14, 0.42, 0.88],
-  markerElevation: 0.025,
   scale: 1.12,
   arcs: [],
-  markers: HUBS.map((h) => ({
-    location: OR(h),
-    size: 0.032 + h.w * 0.02,
-    color: h.w >= 1 ? ([0.95, 0.82, 0.45] as [number, number, number]) : undefined,
-  })),
+  markers: [],
 };
 
 type Comete = { edge: number; t: number; speed: number };
@@ -122,10 +133,10 @@ function dessinerCometes(
     const alpha = Math.min(1, Math.max(0.15, visible.z + 0.25));
 
     const g = ctx.createLinearGradient(q.sx, q.sy, t.sx, t.sy);
-    g.addColorStop(0, `rgba(114, 199, 255, 0)`);
-    g.addColorStop(0.35, `rgba(201, 162, 63, ${0.25 * alpha})`);
-    g.addColorStop(0.85, `rgba(255, 230, 170, ${0.85 * alpha})`);
-    g.addColorStop(1, `rgba(255, 255, 255, ${alpha})`);
+    g.addColorStop(0, `rgba(201, 162, 63, 0)`);
+    g.addColorStop(0.35, `rgba(201, 162, 63, ${0.35 * alpha})`);
+    g.addColorStop(0.85, `rgba(255, 230, 170, ${0.9 * alpha})`);
+    g.addColorStop(1, `rgba(255, 252, 240, ${alpha})`);
 
     ctx.strokeStyle = g;
     ctx.lineWidth = 2.2 + visible.z * 1.2;
@@ -137,15 +148,15 @@ function dessinerCometes(
 
     const pulse = 0.75 + 0.25 * Math.sin(temps * 6 + c.edge);
     const halo = ctx.createRadialGradient(t.sx, t.sy, 0, t.sx, t.sy, 12 + pulse * 4);
-    halo.addColorStop(0, `rgba(255, 255, 255, ${0.95 * alpha * pulse})`);
-    halo.addColorStop(0.25, `rgba(255, 220, 140, ${0.55 * alpha})`);
-    halo.addColorStop(1, 'rgba(114, 199, 255, 0)');
+    halo.addColorStop(0, `rgba(255, 248, 220, ${0.95 * alpha * pulse})`);
+    halo.addColorStop(0.28, `rgba(255, 210, 120, ${0.55 * alpha})`);
+    halo.addColorStop(1, 'rgba(201, 162, 63, 0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
     ctx.arc(t.sx, t.sy, 12 + pulse * 4, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+    ctx.fillStyle = `rgba(255, 245, 210, ${alpha})`;
     ctx.beginPath();
     ctx.arc(t.sx, t.sy, 2.4, 0, Math.PI * 2);
     ctx.fill();
@@ -174,7 +185,7 @@ export default function GlobeConnexion({ className }: { className?: string }) {
     const cometes: Comete[] = FLOWS.map((_, i) => ({
       edge: i,
       t: Math.random(),
-      speed: 0.11 + (i % 4) * 0.028,
+      speed: 0.2 + (i % 4) * 0.055,
     }));
 
     let raf = 0;
@@ -221,10 +232,10 @@ export default function GlobeConnexion({ className }: { className?: string }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (!reduce) {
         for (const c of cometes) {
-          c.t += c.speed * 0.0018;
+          c.t += c.speed * 0.0042;
           if (c.t > 1) {
             c.t = 0;
-            c.speed = 0.1 + Math.random() * 0.08;
+            c.speed = 0.18 + Math.random() * 0.14;
           }
         }
       }
