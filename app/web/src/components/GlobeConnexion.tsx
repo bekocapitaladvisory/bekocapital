@@ -92,6 +92,7 @@ const OPTIONS_BASE: Omit<COBEOptions, 'width' | 'height' | 'devicePixelRatio' | 
   mapBrightness: 10,
   mapBaseBrightness: 0.05,
   baseColor: [0.05, 0.14, 0.32],
+  markerColor: [0.79, 0.64, 0.25],
   glowColor: [0.14, 0.42, 0.88],
   scale: 1.12,
   arcs: [],
