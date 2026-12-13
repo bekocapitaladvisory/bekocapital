@@ -192,7 +192,7 @@ export default function OrdresVirement() {
           <div className="card-head filtres-liste">
             <form className="search grow" onSubmit={rechercher}>
               <Search />
-              <input value={saisieRecherche} onChange={(e) => setSaisieRecherche(e.target.value)} placeholder="N° d’ordre, banque, compte client, bénéficiaire…" />
+              <input value={saisieRecherche} onChange={(e) => { setSaisieRecherche(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="N° d’ordre, banque, compte client, bénéficiaire…" />
             </form>
           </div>
           <div className="table-wrap">

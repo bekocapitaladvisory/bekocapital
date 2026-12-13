@@ -211,7 +211,7 @@ function ListeEvenements(props: { type: TypeEvenement; changerVue: (t: TypeEvene
           <div className="card-head filtres-liste">
             <form className="search grow" onSubmit={rechercher}>
               <Search />
-              <input value={saisieRecherche} onChange={(e) => setSaisieRecherche(e.target.value)} placeholder="Numéro, titre, libellé…" />
+              <input value={saisieRecherche} onChange={(e) => { setSaisieRecherche(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="Numéro, titre, libellé…" />
             </form>
           </div>
           <div className="table-wrap">

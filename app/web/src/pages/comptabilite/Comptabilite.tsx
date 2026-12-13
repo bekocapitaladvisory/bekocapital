@@ -320,9 +320,9 @@ function VueEcritures(props: { rafraichir: () => void }) {
           <form className="card-head filtres-liste compta-filtres" onSubmit={rechercher}>
             <div className="search grow">
               <Search />
-              <input value={saisieRecherche} onChange={(e) => setSaisieRecherche(e.target.value)} placeholder="N° de pièce, libellé, opération…" />
+              <input value={saisieRecherche} onChange={(e) => { setSaisieRecherche(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="N° de pièce, libellé, opération…" />
             </div>
-            <input className="input mono" style={{ width: 110 }} value={saisieCompte} onChange={(e) => setSaisieCompte(e.target.value)} placeholder="Compte…" title="Numéro ou début de numéro (706, 4731…)" />
+            <input className="input mono" style={{ width: 110 }} value={saisieCompte} onChange={(e) => { setSaisieCompte(e.target.value); if (!e.target.value.trim()) modifier({ compte: '' }); }} placeholder="Compte…" title="Numéro ou début de numéro (706, 4731…)" />
             <select className="input" value={filtre.idJournal ?? ''} onChange={(e) => modifier({ journal: e.target.value, page: 1 })}>
               <option value="">Tous journaux</option>
               {options?.journaux.map((j) => <option key={j.id} value={j.id}>{j.code} · {j.libelle}</option>)}
@@ -753,7 +753,7 @@ function VueEtats() {
           <label className="small">au</label>
           <input className="input" type="date" value={fin} onChange={(e) => modifier({ au: e.target.value })} />
           {avecCompte && (
-            <input className="input mono" style={{ width: 120 }} value={saisieCompte} onChange={(e) => setSaisieCompte(e.target.value)}
+            <input className="input mono" style={{ width: 120 }} value={saisieCompte} onChange={(e) => { setSaisieCompte(e.target.value); if (!e.target.value.trim()) modifier({ compte: '' }); }}
               onBlur={() => saisieCompte.trim() !== compte && modifier({ compte: saisieCompte.trim() })} placeholder="Compte…" title="Numéro ou début de numéro (5, 706, 4731…)" />
           )}
           {avecJournal && (
@@ -982,7 +982,7 @@ function VuePlan(props: { parametrer: boolean }) {
         <form className="card-head filtres-liste" onSubmit={(e) => { e.preventDefault(); modifier({ q: saisie.trim(), page: 1 }); }}>
           <div className="search grow">
             <Search />
-            <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="Début du numéro ou intitulé…" />
+            <input value={saisie} onChange={(e) => { setSaisie(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="Début du numéro ou intitulé…" />
           </div>
           <select className="input" value={type} onChange={(e) => modifier({ type: e.target.value, page: 1 })}>
             <option value="">Total et détail</option>
@@ -1349,7 +1349,7 @@ function VueSchemas(props: { parametrer: boolean }) {
         <form className="card-head filtres-liste" onSubmit={(e) => { e.preventDefault(); modifier({ q: saisie.trim() }); }}>
           <div className="search grow">
             <Search />
-            <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="Schéma ou type d’opération…" />
+            <input value={saisie} onChange={(e) => { setSaisie(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="Schéma ou type d’opération…" />
           </div>
           <label className="row small" style={{ gap: 6 }}>
             <input type="checkbox" checked={historique} onChange={(e) => modifier({ historique: e.target.checked ? '1' : '' })} /> Versions passées

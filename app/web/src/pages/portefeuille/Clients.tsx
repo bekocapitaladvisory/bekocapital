@@ -55,7 +55,7 @@ export default function Clients() {
         <div className="card-head gradient row-between filtres-liste">
           <form className="search" onSubmit={rechercher}>
             <Search />
-            <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="Nom, n° client, n° de compte, pièce d’identité…" />
+            <input value={saisie} onChange={(e) => { setSaisie(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="Nom, n° client, n° de compte, pièce d’identité…" />
           </form>
           <div className="row">
             <div className="seg">

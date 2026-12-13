@@ -194,7 +194,7 @@ export default function CorbeilleAlertes() {
           <form className="card-head filtres-liste conformite-filtres" onSubmit={rechercher}>
             <div className="search grow">
               <Search />
-              <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="Code ou nom du client, opération, libellé…" />
+              <input value={saisie} onChange={(e) => { setSaisie(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="Code ou nom du client, opération, libellé…" />
             </div>
             <select className="input" value={filtre.type ?? ''} onChange={(e) => modifier({ type: e.target.value })}>
               <option value="">Tous les types</option>

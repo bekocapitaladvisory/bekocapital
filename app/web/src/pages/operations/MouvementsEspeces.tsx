@@ -252,7 +252,7 @@ export default function MouvementsEspeces() {
           <div className="card-head row-between filtres-liste">
             <form className="search grow" onSubmit={rechercher}>
               <Search />
-              <input value={saisieRecherche} onChange={(e) => setSaisieRecherche(e.target.value)} placeholder="Numéro, compte, client, libellé, pièce…" />
+              <input value={saisieRecherche} onChange={(e) => { setSaisieRecherche(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="Numéro, compte, client, libellé, pièce…" />
             </form>
             <div className="seg">
               <button className={!categorie ? 'on' : ''} onClick={() => modifier({ categorie: '', page: 1 })}>Tous</button>

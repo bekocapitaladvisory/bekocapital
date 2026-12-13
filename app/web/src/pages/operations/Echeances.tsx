@@ -146,7 +146,7 @@ export default function Echeances({ integre = false }: { integre?: boolean }) {
           <div className="card-head filtres-liste">
             <form className="search grow" onSubmit={rechercher}>
               <Search />
-              <input value={saisieRecherche} onChange={(e) => setSaisieRecherche(e.target.value)} placeholder="N° paiement, titre, libellé…" />
+              <input value={saisieRecherche} onChange={(e) => { setSaisieRecherche(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="N° paiement, titre, libellé…" />
             </form>
           </div>
           <div className="table-wrap">

@@ -160,7 +160,7 @@ export default function EtatsComptes() {
           <div className="card-head filtres-liste">
             <form className="search grow" onSubmit={rechercher}>
               <Search />
-              <input value={saisieRecherche} onChange={(e) => setSaisieRecherche(e.target.value)}
+              <input value={saisieRecherche} onChange={(e) => { setSaisieRecherche(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }}
                 placeholder={estListeComptes(onglet) ? 'N° compte, intitulé, client…' : 'N° demande, compte, client…'} />
             </form>
           </div>

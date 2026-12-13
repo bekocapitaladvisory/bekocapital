@@ -243,7 +243,7 @@ function VueCampagnes(props: { compteurs: CompteursFacturation | null; seanceOuv
           <div className="card-head filtres-liste">
             <form className="search grow" onSubmit={rechercher}>
               <Search />
-              <input value={saisieRecherche} onChange={(e) => setSaisieRecherche(e.target.value)} placeholder="N° ou libellé de campagne…" />
+              <input value={saisieRecherche} onChange={(e) => { setSaisieRecherche(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="N° ou libellé de campagne…" />
             </form>
           </div>
           <div className="table-wrap">
@@ -503,7 +503,7 @@ function VueFactures(props: { seanceOuverte: boolean; rafraichir: () => void }) 
       <div className="card-head filtres-liste">
         <form className="search grow" onSubmit={(e) => { e.preventDefault(); modifier({ q: saisieRecherche.trim(), page: 1 }); }}>
           <Search />
-          <input value={saisieRecherche} onChange={(e) => setSaisieRecherche(e.target.value)} placeholder="N° de facture, compte ou client…" />
+          <input value={saisieRecherche} onChange={(e) => { setSaisieRecherche(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="N° de facture, compte ou client…" />
         </form>
       </div>
       {erreur && <div className="banner danger" style={{ margin: 12 }}><AlertTriangle /> {erreur}</div>}
@@ -737,7 +737,7 @@ function VueAvoirs(props: { seanceOuverte: boolean; rafraichir: () => void }) {
       <div className="card-head filtres-liste">
         <form className="search grow" onSubmit={(e) => { e.preventDefault(); modifier({ q: saisieRecherche.trim(), page: 1 }); }}>
           <Search />
-          <input value={saisieRecherche} onChange={(e) => setSaisieRecherche(e.target.value)} placeholder="N° d’avoir, de facture, compte ou client…" />
+          <input value={saisieRecherche} onChange={(e) => { setSaisieRecherche(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="N° d’avoir, de facture, compte ou client…" />
         </form>
         <div className="xs muted">Un avoir se saisit depuis l’onglet Factures, sur une facture à régler ou réglée.</div>
       </div>

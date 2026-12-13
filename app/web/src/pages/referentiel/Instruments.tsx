@@ -170,7 +170,7 @@ export default function Instruments() {
           ) : <span />}
           <form className="search" onSubmit={rechercher}>
             <Search />
-            <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder={onglet === 'EMT' ? 'Code, nom, sigle…' : 'Symbole, ISIN, libellé, émetteur…'} />
+            <input value={saisie} onChange={(e) => { setSaisie(e.target.value); if (!e.target.value.trim() && recherche) { setRecherche(''); setPage(1); } }} placeholder={onglet === 'EMT' ? 'Code, nom, sigle…' : 'Symbole, ISIN, libellé, émetteur…'} />
           </form>
         </div>
       </div>

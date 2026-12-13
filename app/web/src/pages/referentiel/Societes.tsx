@@ -96,7 +96,7 @@ export default function Societes() {
           <span className="small muted">{societes ? `${total} société${total > 1 ? 's' : ''}` : 'Chargement…'}</span>
           <form className="search" onSubmit={(e) => { e.preventDefault(); setRecherche(saisie.trim()); }}>
             <Search />
-            <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="Code, raison sociale, sigle, code banque…" />
+            <input value={saisie} onChange={(e) => { setSaisie(e.target.value); if (!e.target.value.trim()) setRecherche(''); }} placeholder="Code, raison sociale, sigle, code banque…" />
           </form>
         </div>
       </div>

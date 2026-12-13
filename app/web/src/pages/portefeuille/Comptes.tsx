@@ -87,7 +87,7 @@ export default function Comptes() {
         <div className="card-head gradient row-between filtres-liste">
           <form className="search" onSubmit={rechercher}>
             <Search />
-            <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="N° de compte, ancien numéro, titulaire, n° client…" />
+            <input value={saisie} onChange={(e) => { setSaisie(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="N° de compte, ancien numéro, titulaire, n° client…" />
           </form>
           <div className="row">
             <button

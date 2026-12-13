@@ -138,7 +138,7 @@ export default function VirementsInternes() {
           <div className="card-head filtres-liste">
             <form className="search grow" onSubmit={rechercher}>
               <Search />
-              <input value={saisieRecherche} onChange={(e) => setSaisieRecherche(e.target.value)} placeholder="N° virement, compte, client, libellé…" />
+              <input value={saisieRecherche} onChange={(e) => { setSaisieRecherche(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="N° virement, compte, client, libellé…" />
             </form>
           </div>
           <div className="table-wrap">

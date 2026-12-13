@@ -41,7 +41,7 @@ export function Recherche({ placeholder, children }: { placeholder: string; chil
     <div className="card-head filtres-liste">
       <form className="search grow" onSubmit={(e) => { e.preventDefault(); modifier({ q: saisie.trim(), page: 1 }); }}>
         <Search />
-        <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder={placeholder} />
+        <input value={saisie} onChange={(e) => { setSaisie(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder={placeholder} />
       </form>
       {children}
     </div>

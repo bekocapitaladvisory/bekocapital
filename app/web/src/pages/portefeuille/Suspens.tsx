@@ -164,7 +164,7 @@ export default function Suspens() {
               <GitCompare />
               <input
                 value={saisie}
-                onChange={(e) => setSaisie(e.target.value)}
+                onChange={(e) => { setSaisie(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }}
                 placeholder="Compte, titre, opération de reprise…"
               />
             </form>

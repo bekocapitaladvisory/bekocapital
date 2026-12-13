@@ -617,7 +617,7 @@ export default function Mailing() {
             <div className="card-head filtres-liste">
               <form className="search grow" onSubmit={rechercher}>
                 <Search />
-                <input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="N° d’envoi, objet…" aria-label="Rechercher un envoi" />
+                <input value={saisie} onChange={(e) => { setSaisie(e.target.value); if (!e.target.value.trim() && recherche) { setRecherche(''); setPage(1); } }} placeholder="N° d’envoi, objet…" aria-label="Rechercher un envoi" />
               </form>
               <button type="button" className="btn sm ghost" onClick={() => void charger()}><RefreshCw /> Actualiser</button>
             </div>

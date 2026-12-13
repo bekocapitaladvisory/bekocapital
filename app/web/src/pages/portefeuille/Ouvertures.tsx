@@ -189,7 +189,7 @@ export default function Ouvertures() {
           <div className="card-head filtres-liste">
             <form className="search grow" onSubmit={rechercher}>
               <Search />
-              <input value={saisieRecherche} onChange={(e) => setSaisieRecherche(e.target.value)} placeholder="N° demande, client, intitulé, compte…" />
+              <input value={saisieRecherche} onChange={(e) => { setSaisieRecherche(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="N° demande, client, intitulé, compte…" />
             </form>
           </div>
           <div className="table-wrap">

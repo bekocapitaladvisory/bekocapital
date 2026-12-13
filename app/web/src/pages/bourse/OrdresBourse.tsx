@@ -286,7 +286,7 @@ function Carnet(props: { options: OptionsOrdres | null; seanceOuverte: boolean; 
           <div className="card-head filtres-liste">
             <form className="search grow" onSubmit={rechercher}>
               <Search />
-              <input value={saisieRecherche} onChange={(e) => setSaisieRecherche(e.target.value)} placeholder="N° d’ordre, compte, client, titre…" />
+              <input value={saisieRecherche} onChange={(e) => { setSaisieRecherche(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="N° d’ordre, compte, client, titre…" />
             </form>
           </div>
           <div className="table-wrap">
@@ -826,7 +826,7 @@ function Transactions(props: { seanceOuverte: boolean; annoncer: (m: string) => 
           <div className="card-head filtres-liste">
             <form className="search grow" onSubmit={(e) => { e.preventDefault(); modifier({ q: saisieRecherche.trim(), page: 1 }); }}>
               <Search />
-              <input value={saisieRecherche} onChange={(e) => setSaisieRecherche(e.target.value)} placeholder="N° de transaction, d’ordre, compte, titre, référence…" />
+              <input value={saisieRecherche} onChange={(e) => { setSaisieRecherche(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="N° de transaction, d’ordre, compte, titre, référence…" />
             </form>
           </div>
           <div className="table-wrap">
