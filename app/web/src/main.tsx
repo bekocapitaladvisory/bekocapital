@@ -32,6 +32,8 @@ import Evenements from './pages/operations/Evenements';
 import Facturation from './pages/operations/Facturation';
 import Comptabilite from './pages/comptabilite/Comptabilite';
 import CorbeilleAlertes from './pages/conformite/CorbeilleAlertes';
+import ListesFiltrage from './pages/conformite/ListesFiltrage';
+import SurveillanceClients from './pages/conformite/Surveillance';
 import OrdresBourse from './pages/bourse/OrdresBourse';
 import Souscriptions from './pages/bourse/Souscriptions';
 import Negociations from './pages/bourse/Negociations';
@@ -109,6 +111,8 @@ createRoot(document.getElementById('root')!).render(
             <Route path="operations/facturation" element={<Protege droit="FACTURATION.CONSULTER"><Facturation /></Protege>} />
             <Route path="comptabilite" element={<Protege droit="COMPTA.CONSULTER"><Comptabilite /></Protege>} />
             <Route path="conformite/alertes" element={<Protege droit="CONFORMITE.ALERTES.CONSULTER"><CorbeilleAlertes /></Protege>} />
+            <Route path="conformite/surveillance" element={<Protege droit="CONFORMITE.ALERTES.CONSULTER"><SurveillanceClients /></Protege>} />
+            <Route path="conformite/listes" element={<Protege droit="CONFORMITE.ALERTES.CONSULTER"><ListesFiltrage /></Protege>} />
             <Route path="reporting" element={<Protege droit="REPORTING.CONSULTER"><Bibliotheque /></Protege>} />
             <Route path="mailing" element={<Protege droit="MAILING.CONSULTER"><Mailing /></Protege>} />
             <Route path="cotation" element={<Protege droit="REFERENTIEL.COURS.CONSULTER"><Cotation /></Protege>} />

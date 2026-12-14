@@ -40,6 +40,8 @@ import {
   ShieldAlert,
   ShieldCheck,
   TrendingUp,
+  UserSearch,
+  Eye,
   Users,
   Users2,
   Wallet,
@@ -160,6 +162,8 @@ export const NAVIGATION: GroupeNavigation[] = [
     titre: 'Conformité',
     liens: [
       { vers: '/conformite/alertes', libelle: 'Corbeille d’alertes LAB-FT', icone: ShieldAlert, droits: ['CONFORMITE.ALERTES.CONSULTER'] },
+      { vers: '/conformite/surveillance', libelle: 'Surveillance des clients', icone: Eye, droits: ['CONFORMITE.ALERTES.CONSULTER'] },
+      { vers: '/conformite/listes', libelle: 'Listes et filtrage', icone: UserSearch, droits: ['CONFORMITE.ALERTES.CONSULTER'] },
       { vers: '/administration/alertes', libelle: 'Alertes et LAB-FT', icone: Bell, droits: ['ADMIN.ALERTES.CONSULTER'] },
       { vers: '/administration/journal', libelle: 'Journal d’audit', icone: ScrollText, droits: ['ADMIN.AUDIT.CONSULTER'] },
     ],

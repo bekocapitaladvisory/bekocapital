@@ -39,20 +39,22 @@ export function LigneDocument({ d, retirer, corriger, erreur, rattachement }: {
       <td className="small">
         {d.atlantis ? 'Reprise Atlantis' : <>{d.deposePar ?? '—'}<div className="cell-sub">{dateHeure(d.deposeLe)}</div></>}
       </td>
-      <td className="num" style={{ whiteSpace: 'nowrap' }}>
-        {d.typeMime && APERCU.includes(d.typeMime) && (
-          <a className="btn info sm icone" href={urlApercu(d.id)} target="_blank" rel="noopener noreferrer" title="Aperçu"><Eye /></a>
-        )}
-        <button type="button" className="btn info sm icone" title="Télécharger"
-          onClick={() => telechargerDocument(d.id, d.nom).catch((e) => erreur(messageErreur(e)))}>
-          <Download />
-        </button>
-        {corriger && !retire && (
-          <button type="button" className="btn warning sm icone" title="Corriger" onClick={() => corriger(d)}><Pencil /></button>
-        )}
-        {retirer && !retire && (
-          <button type="button" className="btn danger sm icone" title="Retirer" onClick={() => retirer(d)}><Trash2 /></button>
-        )}
+      <td className="num">
+        <div className="row actions">
+          {d.typeMime && APERCU.includes(d.typeMime) && (
+            <a className="btn info sm icone" href={urlApercu(d.id)} target="_blank" rel="noopener noreferrer" title="Aperçu"><Eye /></a>
+          )}
+          <button type="button" className="btn info sm icone" title="Télécharger"
+            onClick={() => telechargerDocument(d.id, d.nom).catch((e) => erreur(messageErreur(e)))}>
+            <Download />
+          </button>
+          {corriger && !retire && (
+            <button type="button" className="btn warning sm icone" title="Corriger" onClick={() => corriger(d)}><Pencil /></button>
+          )}
+          {retirer && !retire && (
+            <button type="button" className="btn danger sm icone" title="Retirer" onClick={() => retirer(d)}><Trash2 /></button>
+          )}
+        </div>
       </td>
     </tr>
   );

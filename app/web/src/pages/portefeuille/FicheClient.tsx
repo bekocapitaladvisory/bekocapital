@@ -1,13 +1,15 @@
-import { AlertTriangle, CheckCircle, ChevronRight, FolderOpen, History, Lock, Wallet, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle, ChevronRight, Eye, FolderOpen, History, Lock, Wallet, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { appel, dossierClient, messageErreur, type DossierClient, type FicheClient as Fiche, type ModeleDocumentCompte } from '../../api';
+import { mesuresClient, type MesuresClient } from '../../api/conformite';
 import Champs from '../../components/Champs';
 import Documents, { LigneDocument } from '../../components/Documents';
 import Historique from '../../components/Historique';
 import { aujourdhui, jour, nombre } from '../../format';
 import { DocumentCompteApercu, MenuDocumentsCompte } from './DocumentsCompte';
 import { AttestationClotureApercu } from './EtatsComptes';
+import { useSession } from '../../session';
 import { badgeStatut } from './statuts';
 
 type Onglet = 'comptes' | 'dossier' | 'historique';
@@ -21,11 +23,18 @@ export default function FicheClient() {
   const [onglet, setOnglet] = useState<Onglet>('comptes');
   const [erreur, setErreur] = useState<string | null>(null);
   const [dossier, setDossier] = useState<DossierClient | null>(null);
+  const { peut } = useSession();
+  const conformite = peut('CONFORMITE.ALERTES.CONSULTER');
+  const [mesures, setMesures] = useState<MesuresClient | null>(null);
 
   useEffect(() => {
     setFiche(null);
     appel<Fiche>(`/clients/${id}`).then(setFiche, (e) => setErreur(messageErreur(e)));
   }, [id]);
+  useEffect(() => {
+    setMesures(null);
+    if (conformite) mesuresClient(Number(id)).then(setMesures, () => undefined);
+  }, [id, conformite]);
 
   const chargerDossier = useCallback(() => {
     dossierClient(Number(id)).then(setDossier, () => setDossier(null));
@@ -57,6 +66,37 @@ export default function FicheClient() {
         </div>
       </div>
 
+      {mesures && mesures.interdictions.length > 0 && (
+        <div className="banner danger">
+          <Lock />
+          <div>
+            <strong>Interdit d’opérer : {mesures.interdictions.some((i) => !i.typeLibelle) ? 'toutes les opérations' : mesures.interdictions.map((i) => i.typeLibelle).join(', ')}</strong>
+            {mesures.interdictions.map((i) => (
+              <div key={i.id} className="small">
+                Depuis le {jour(i.dateDebut)}{i.dateFin ? ` jusqu’au ${jour(i.dateFin)}` : ''}{i.motif ? ` — ${i.motif}` : ''}
+              </div>
+            ))}
+          </div>
+          <Link to={`/conformite/surveillance?onglet=interdictions&q=${encodeURIComponent(fiche.numero)}`} className="btn sm" style={{ marginLeft: 'auto' }}>Voir</Link>
+        </div>
+      )}
+      {mesures?.surveillance && (
+        <div className="banner warn">
+          <Eye />
+          <div>
+            <strong>Sous surveillance depuis le {jour(mesures.surveillance.dateDebut)}{mesures.surveillance.dateFin ? ` jusqu’au ${jour(mesures.surveillance.dateFin)}` : ''}</strong>
+            {mesures.surveillance.motif && <div className="small">{mesures.surveillance.motif}</div>}
+          </div>
+          <Link to={`/conformite/surveillance?q=${encodeURIComponent(fiche.numero)}`} className="btn sm" style={{ marginLeft: 'auto' }}>Voir</Link>
+        </div>
+      )}
+      {mesures && mesures.correspondancesAExaminer > 0 && (
+        <div className="banner warn">
+          <AlertTriangle />
+          <strong>{nombre(mesures.correspondancesAExaminer)} correspondance(s) avec une liste LAB-FT à examiner</strong>
+          <Link to={`/conformite/listes?q=${encodeURIComponent(fiche.numero)}`} className="btn sm" style={{ marginLeft: 'auto' }}>Examiner</Link>
+        </div>
+      )}
       {dossier && dossier.manquants.length > 0 ? (
         <div className="banner danger">
           <AlertTriangle />

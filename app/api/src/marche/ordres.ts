@@ -1,4 +1,5 @@
 import { TAILLE_PAGE } from '../administration/journal.js';
+import { controlerInterdiction } from '../conformite/surveillance.js';
 import { requete, sql, type Executant } from '../db.js';
 import { ErreurMetier, refusAlerte } from '../erreurs.js';
 import type { Auteur } from '../noyau/auteur.js';
@@ -317,6 +318,7 @@ async function controler(ex: Executant, l: Lecteur, s: SaisieOrdre, dateSeance: 
   if (dispo.compte.statutCompte !== 'OPERATIONNEL' || dispo.compte.statutEspeces !== 'OPERATIONNEL') {
     throw new ErreurMetier(409, 'COMPTE_INDISPONIBLE', `Le compte ${dispo.compte.numero} n’est pas opérationnel : aucun ordre n’y est accepté (RGM-026).`);
   }
+  await controlerInterdiction(ex, s.idCompteTitre, s.sens === 'ACHAT' ? 'ACH' : 'VTT', dateSeance);
   const e = await calculer(ex, { ...s, coursLimite }, dateSeance);
   if (s.sens === 'ACHAT' && e.net > dispo.provision) {
     throw refusAlerte('ALR-021', new ErreurMetier(422, 'PROVISION_INSUFFISANTE',

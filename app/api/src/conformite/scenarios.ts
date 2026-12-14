@@ -16,6 +16,9 @@ import { auditer } from '../securite/depot.js';
  *    chacune sous le seuil, dont le cumul l'atteint (ALR-106) ; une seule alerte par client sur la fenêtre.
  *  - COMPTE_INACTIF_REACTIVE : aucun mouvement d'espèces du compte depuis `periode_jours` jours (ALR-100).
  *  - Client politiquement exposé, ou proche d'une telle personne (ALR-104, type OPERATION_CLIENT_PPE d'Atlantis).
+ *  - Client placé sous surveillance par la conformité (ALR-108, Q-92).
+ *  - Client lié à un pays à risque en vigueur — nationalité, résidence, adresse, provenance ou destination des fonds
+ *    (ALR-111).
  *
  * Les seuils sont en XAF : un compte espèces dans une autre devise n'est soumis qu'aux deux derniers.
  */
@@ -27,6 +30,10 @@ export const REGLE_PAR_SCENARIO: Record<string, string> = {
 };
 export const REGLE_PPE = 'ALR-104';
 export const TYPE_PPE = 'OPERATION_CLIENT_PPE';
+export const TYPE_SURVEILLANCE = 'OPERATION_CLIENT_SURVEILLE';
+export const REGLE_SURVEILLANCE = 'ALR-108';
+export const REGLE_JURIDICTION = 'ALR-111';
+export const TYPE_JURIDICTION = 'JURIDICTION_RISQUE';
 
 interface Mouvement {
   id: number;
@@ -44,6 +51,8 @@ interface Mouvement {
   idClient: number;
   codeClient: string;
   ppe: boolean;
+  surveilleDepuis: string | null;
+  paysRisque: string | null;
 }
 
 interface Scenario {
@@ -67,7 +76,19 @@ async function lireMouvement(tx: sql.Transaction, idOperation: number): Promise<
            CAST(cl.id AS INT) AS idClient, t.code AS codeClient,
            CAST(CASE WHEN EXISTS (SELECT 1 FROM referentiel.client_kyc k WHERE k.id_client = cl.id
                                     AND ((k.ppe = 1 AND (k.date_fin_ppe IS NULL OR k.date_fin_ppe >= o.date_operation)) OR k.proche_ppe = 1))
-                     THEN 1 ELSE 0 END AS BIT) AS ppe
+                     THEN 1 ELSE 0 END AS BIT) AS ppe,
+           (SELECT ${jour('MIN(s.date_debut)', 'x')} FROM conformite.client_surveillance s WHERE s.id_client = cl.id
+              AND s.date_debut <= o.date_operation AND (s.date_fin IS NULL OR s.date_fin >= o.date_operation)) AS surveilleDepuis,
+           (SELECT STRING_AGG(p.libelle, N', ') WITHIN GROUP (ORDER BY p.libelle) FROM referentiel.pays p
+            WHERE EXISTS (SELECT 1 FROM conformite.element_risque er WHERE er.type_element = N'PAYS' AND er.id_pays = p.id
+                            AND er.date_debut <= o.date_operation AND (er.date_fin IS NULL OR er.date_fin >= o.date_operation))
+              AND (p.id = cl.id_pays_residence
+                   OR p.code_alpha2 IN (SELECT pp.nationalite FROM referentiel.client_personne_physique pp WHERE pp.id_tiers = cl.id_tiers
+                                        UNION ALL SELECT pm.nationalite FROM referentiel.client_personne_morale pm WHERE pm.id_tiers = cl.id_tiers)
+                   OR p.id IN (SELECT a.id_pays FROM referentiel.tiers_adresse a WHERE a.id_tiers = cl.id_tiers)
+                   OR p.id IN (SELECT v.id_pays FROM referentiel.client_kyc k
+                               CROSS APPLY (VALUES (k.id_pays_provenance_fonds), (k.id_pays_destination_fonds)) v(id_pays)
+                               WHERE k.id_client = cl.id))) AS paysRisque
     FROM tenue.operation o
     JOIN referentiel.type_operation ty ON ty.id = o.id_type_operation
     JOIN tenue.compte_titre ct ON ct.id = o.id_compte_titre
@@ -194,6 +215,21 @@ export async function surveillerMouvement(tx: sql.Transaction, auteur: Auteur, i
       type: TYPE_PPE, scenario: null, regle: REGLE_PPE, libelle: 'Opération d’un client politiquement exposé',
       description: `${m.numero} (${m.typeOperation}) de ${montant} sur le compte ${m.compte} d'un client politiquement exposé, ou proche d'une telle personne.`,
       contexte: { montant: m.montant },
+    });
+  }
+  if (m.surveilleDepuis) {
+    levees.push({
+      type: TYPE_SURVEILLANCE, scenario: null, regle: REGLE_SURVEILLANCE, libelle: 'Opération d’un client sous surveillance',
+      description: `${m.numero} (${m.typeOperation}) de ${montant} sur le compte ${m.compte} d'un client sous surveillance depuis le `
+        + `${m.surveilleDepuis.split('-').reverse().join('/')}.`,
+      contexte: { montant: m.montant, depuis: m.surveilleDepuis },
+    });
+  }
+  if (m.paysRisque) {
+    levees.push({
+      type: TYPE_JURIDICTION, scenario: null, regle: REGLE_JURIDICTION, libelle: 'Client lié à une juridiction à risque',
+      description: `${m.numero} (${m.typeOperation}) de ${montant} sur le compte ${m.compte} d'un client lié à une juridiction à risque : ${m.paysRisque}.`,
+      contexte: { montant: m.montant, pays: m.paysRisque },
     });
   }
 

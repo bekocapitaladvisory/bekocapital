@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { TAILLE_PAGE } from '../administration/journal.js';
+import { exigerFiltrageLeve, filtrerEntreeEnRelation } from '../conformite/filtrage.js';
 import { requete, sql, type Executant } from '../db.js';
 import { listerExigences, piecesExigees, piecesManquantes, typesDocument } from '../documents/documents.js';
 import { ErreurMetier, refusAlerte } from '../erreurs.js';
@@ -722,6 +723,7 @@ export async function envoyer(tx: sql.Transaction, auteur: Auteur, l: Lecteur, i
   const e = await lireEntete(tx, l, idDemande, true);
   if (!MODIFIABLES.includes(e.statut)) throw new ErreurMetier(409, 'DEMANDE_NON_MODIFIABLE', 'Seule une demande en saisie ou ajournée s’envoie en validation.');
   await exigerComplet(tx, e);
+  await filtrerEntreeEnRelation(tx, auteur, e.idClient);
   await changerStatut(tx, auteur, e, 'OUVERTURE_ENVOYEE', { statut: 'EN_VALIDATION', envoye_par: idUtilisateur, envoye_le: maintenant() });
   await annoncerDemande(tx, auteur, e, 'ETUDE');
   return { id: e.id, numero: e.numero, statut: 'EN_VALIDATION' };
@@ -768,7 +770,10 @@ export async function donnerAvis(
   if (avis !== 'FAVORABLE' && (!observation || observation.length < 10)) {
     throw new ErreurMetier(400, 'MOTIF_REQUIS', 'Un ajournement ou un rejet se motive (10 caractères au moins).');
   }
-  if (avis === 'FAVORABLE') await exigerComplet(tx, e);
+  if (avis === 'FAVORABLE') {
+    await exigerComplet(tx, e);
+    await exigerFiltrageLeve(tx, e.idClient);
+  }
   const niveau = (precedents.at(-1)?.niveau ?? 0) + 1;
   await requete(tx).input('d', sql.BigInt, e.id).input('n', sql.TinyInt, niveau).input('a', sql.NVarChar(32), avis)
     .input('o', sql.NVarChar(sql.MAX), observation).input('u', sql.BigInt, idUtilisateur).query(`
@@ -813,6 +818,7 @@ export async function valider(tx: sql.Transaction, auteur: Auteur, l: Lecteur, i
   const s = await lireSaisie(tx, e);
   const { manquants: m } = await dossier(tx, e, s, seance.dateSeance);
   if (m.length) throw refusAlerte('ALR-095', new ErreurMetier(422, 'DOSSIER_INCOMPLET', `Dossier incomplet (RGM-020) : ${m.join(' ; ')}.`, m));
+  await exigerFiltrageLeve(tx, e.idClient);
 
   const k = s.compte;
   const numero = await numeroCompte(tx, auteur, k.idCategorieCompte!, e.typePersonne);

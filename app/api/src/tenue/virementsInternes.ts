@@ -1,5 +1,6 @@
 import { TAILLE_PAGE } from '../administration/journal.js';
 import { genererPieceVirementInterne } from '../compta/ecritures.js';
+import { controlerInterdiction } from '../conformite/surveillance.js';
 import { requete, sql, type Executant } from '../db.js';
 import { ErreurMetier, refusAlerte } from '../erreurs.js';
 import type { Auteur } from '../noyau/auteur.js';
@@ -218,6 +219,9 @@ async function controlerSaisie(ex: Executant, l: Lecteur, s: SaisieVirement, idV
   if (!s.lignes.length) throw new ErreurMetier(400, 'LIGNES_MANQUANTES', 'Au moins un bénéficiaire est requis.');
   await verifierBanque(ex, s.idSocieteEmetteur);
   const emetteur = await situationCompte(ex, l, s.idCompteTitreEmetteur);
+  for (const idCompteTitre of [s.idCompteTitreEmetteur, ...s.lignes.map((x) => x.idCompteTitre)]) {
+    await controlerInterdiction(ex, idCompteTitre, TYPE_VCC, opt.seance.dateSeance);
+  }
   const emetteurs = new Set([s.idCompteTitreEmetteur]);
   let total = 0;
   const beneficiaires: { idCompteEspeces: number; idTiers: number | null; montant: number; frais: number; idSociete: number | null }[] = [];
@@ -498,11 +502,14 @@ export async function validerVirement(tx: sql.Transaction, auteur: Auteur, l: Le
       WHERE l.id_virement_interne = @id`);
     const lignes = lignesDb.recordset as { idCompteEspeces: number; montant: number; frais: number; idTiers: number | null }[];
     const etats = await requete(tx).input('id', sql.BigInt, id).query(`
-      SELECT ct.numero, ct.statut AS statutCompte, ce.statut AS statutEspeces
+      SELECT CAST(ct.id AS INT) AS idCompteTitre, ct.numero, ct.statut AS statutCompte, ce.statut AS statutEspeces
       FROM tenue.compte_especes ce JOIN tenue.compte_titre ct ON ct.id = ce.id_compte_titre
       WHERE ce.id IN (SELECT id_compte_especes_emetteur FROM tenue.virement_interne WHERE id = @id
                       UNION SELECT id_compte_especes_beneficiaire FROM tenue.virement_interne_ligne WHERE id_virement_interne = @id)`);
-    for (const e of etats.recordset as { numero: string; statutCompte: string; statutEspeces: string }[]) exigerOperationnel(e);
+    for (const e of etats.recordset as { idCompteTitre: number; numero: string; statutCompte: string; statutEspeces: string }[]) {
+      exigerOperationnel(e);
+      await controlerInterdiction(tx, e.idCompteTitre, TYPE_VCC, ent.dateOperation as string);
+    }
     const totalFrais = lignes.reduce((s, x) => s + Number(x.frais), 0);
     const idSeance = ent.idSeance as number;
     const dateValeur = fiche.virement.dateValeur as string;

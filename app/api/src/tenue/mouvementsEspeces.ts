@@ -2,6 +2,7 @@ import { TAILLE_PAGE } from '../administration/journal.js';
 import { listerBanques } from '../compta/banques.js';
 import { genererContrePassation, genererPieceOperation } from '../compta/ecritures.js';
 import { surveillerMouvement } from '../conformite/scenarios.js';
+import { controlerInterdiction, controlerInterdictionOperation, jourDeReference } from '../conformite/surveillance.js';
 import { requete, sql, type Executant } from '../db.js';
 import { ErreurMetier, refusAlerte } from '../erreurs.js';
 import type { Auteur } from '../noyau/auteur.js';
@@ -448,6 +449,7 @@ async function controlerSaisie(tx: sql.Transaction, l: Lecteur, s: SaisieMouveme
   if (sit.statutCompte !== 'OPERATIONNEL' || sit.statutEspeces !== 'OPERATIONNEL') {
     throw new ErreurMetier(409, 'COMPTE_INDISPONIBLE', 'Le compte n’est pas opérationnel : aucune opération n’y est acceptée (RGM-026).');
   }
+  await controlerInterdiction(tx, s.idCompteTitre, s.type, await jourDeReference(tx));
   if (idOperation != null) {
     // À la correction, le blocage de ce retrait ne compte pas contre lui-même.
     const b = await requete(tx).input('op', sql.BigInt, idOperation).input('origine', sql.NVarChar(64), ORIGINE_BLOCAGE).query(`
@@ -869,6 +871,7 @@ export async function validerMouvement(tx: sql.Transaction, auteur: Auteur, l: L
     if (sit.statutCompte !== 'OPERATIONNEL' || sit.statutEspeces !== 'OPERATIONNEL') {
       throw new ErreurMetier(409, 'COMPTE_INDISPONIBLE', 'Le compte n’est plus opérationnel : le mouvement doit être annulé (RGM-026).');
     }
+    await controlerInterdictionOperation(tx, id);
     const debit = op.sens === 'DEBIT';
     if (debit) {
       const b = await requete(tx).input('op', sql.BigInt, id).input('origine', sql.NVarChar(64), ORIGINE_BLOCAGE).query(`

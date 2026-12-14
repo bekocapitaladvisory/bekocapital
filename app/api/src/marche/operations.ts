@@ -1,3 +1,4 @@
+import { controlerInterdiction, controlerInterdictionOperation } from '../conformite/surveillance.js';
 import { requete, sql, type Executant } from '../db.js';
 import { ErreurMetier, refusAlerte } from '../erreurs.js';
 import type { Auteur } from '../noyau/auteur.js';
@@ -47,6 +48,7 @@ export interface NouvelleOperation {
 
 /** Opération en attente, ses lignes de frais et son circuit (RGM-001). */
 export async function creerOperation(tx: sql.Transaction, auteur: Auteur, o: NouvelleOperation) {
+  await controlerInterdiction(tx, o.idCompteTitre, o.type, o.seance.dateSeance);
   const numero = await prochainNumero(tx, o.prefixe, Number(o.seance.dateSeance.slice(0, 4)), auteur.login);
   const totalFrais = (o.frais ?? []).reduce((s, f) => s + f.montant, 0);
   const r = await requete(tx)
@@ -184,6 +186,7 @@ export async function validerNiveau(tx: sql.Transaction, auteur: Auteur, ids: nu
         SET statut = N'VALIDEE', valide_par = @u, valide_le = SYSUTCDATETIME(), modifie_le = SYSUTCDATETIME(), modifie_par = @auteur
         WHERE id_operation = @op AND niveau = @niveau`);
   }
+  if (dernier) for (const id of ids) await controlerInterdictionOperation(tx, id);
   return { dernier, niveau: niveauSigne };
 }
 

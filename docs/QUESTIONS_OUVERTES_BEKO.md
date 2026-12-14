@@ -2677,7 +2677,7 @@ _Suite, 8 décembre 2026 : les relevés et la facture sont livrés (Q-76) ; la q
 8. **Traitement.** Une alerte se confie à une personne qui porte le droit de traiter ; elle seule l’analyse et décide (classement sans suite ou déclaration de soupçon), sauf à se la faire confier. Une alerte nouvelle est prise en charge par la première personne qui y verse une note. Une alerte close se rouvre avec un motif. Le classement groupé (Q-16) ne touche que des alertes ouvertes que personne d’autre n’a prises en charge.
 9. **Dates.** Les scénarios de l’annexe valent depuis le 25 novembre 2026. La base de recette, ouverte sur la séance du 16 novembre, ne lève donc encore aucune alerte : ce sera le cas dès que les séances auront rattrapé la date.
 
-**Pas encore fait.** Pièces jointes au dossier ; fiche de déclaration de soupçon à l’ANIF (table `conformite.declaration_soupcon`) ; surveillance des clients et interdiction d’opérer ; listes de sanctions et PPE, et filtrage (ALR-103) ; états LAB-FT.
+**Pas encore fait.** Pièces jointes au dossier ; fiche de déclaration de soupçon à l’ANIF (table `conformite.declaration_soupcon`) ; états LAB-FT. La surveillance, l’interdiction d’opérer, les listes et le filtrage sont livrés le 13 décembre 2026 (Q-92).
 
 **Questions.**
 
@@ -2703,6 +2703,34 @@ _Suite, 8 décembre 2026 : les relevés et la facture sont livrés (Q-76) ; la q
 **Questions.** Faut-il restreindre l'accès aux adresses du bureau de Douala ? Qui, dans l'équipe, reçoit un compte ?
 
 **Proposition.** Garder cette démonstration jusqu'à la recette ; l'environnement de production sera installé à part, avec ses propres données et le contrôle des plages d'adresses.
+
+### Q-92 — Surveillance, interdiction d’opérer, listes et filtrage LAB-FT (F)
+
+**Constat.** Livrés le 13 décembre 2026 : Conformité › Surveillance des clients et Conformité › Listes et filtrage (`conformite/surveillance.ts`, `listes.ts`, `filtrage.ts`, `migration/etl/77_vigilance_labft_beko.sql`). Atlantis avait ces écrans (capture « LAB FT ») ; aucune liste ni mesure n’y était renseignée, rien n’est repris.
+
+**Choix faits en attendant.**
+
+1. **Ce qu’interdit une interdiction d’opérer.** Les opérations d’espèces et de titres saisies au guichet : toutes, ou les types choisis parmi les quatorze qui se saisissent (apport, retrait, virement interne, achat, vente, souscription, rachat, transfert, nantissement…). Les frais, revenus, intérêts, événements sur titres et extournes passent : la maison doit pouvoir régulariser un compte gelé.
+2. **Où.** À la saisie et à la dernière validation des mouvements d’espèces, des virements internes (émetteur et bénéficiaires) et des opérations de titres ; à la saisie seulement pour les ordres de bourse (un ordre déjà transmis suit son cours).
+3. **Message.** Le refus dit que le client est interdit d’opérer sur décision de la conformité, sans en donner le motif ; personne n’est prévenu, et le client non plus.
+4. **Dates.** En jours de séance, bornes comprises ; une mesure commence au plus tôt à la séance ouverte. Lever met fin à la mesure la veille de la séance ; une mesure qui n’a pas encore commencé est retirée, le journal d’audit en garde la trace.
+5. **Surveillance.** Une seule en cours par client ; chaque mouvement d’espèces validé lève une alerte « Opération d’un client sous surveillance », signalée par la règle ALR-108 (opération sur un compte sensible) aux destinataires de cette règle (Conformité). Les opérations de titres ne lèvent pas encore d’alerte, comme les autres scénarios (Q-90, question 2).
+6. **Juridiction à risque (ALR-111).** Un client dont la nationalité, le pays de résidence, une adresse, ou la provenance ou la destination des fonds est un pays à risque en vigueur lève une alerte à chaque mouvement d’espèces validé. Les fonctions et secteurs à risque se saisissent, mais ne lèvent rien encore.
+7. **Filtrage des noms.** Fait par l’application, sans fournisseur externe : noms sans accents, ponctuation, civilités ni formes juridiques ; mots comparés deux à deux (Jaro-Winkler), quel que soit leur ordre ; un seul mot ne suffit pas face à un nom de plusieurs mots. Seuil de 85 % (ALR-103). Seuls les noms des clients (et nom de jeune fille) sont filtrés, pas les mandataires, dirigeants ni bénéficiaires effectifs.
+8. **Quand.** À l’envoi d’une demande d’ouverture, à chaque ajout ou modification d’un inscrit, à chaque nouvelle version ou réactivation d’une liste, et à la demande (« Filtrer tous les clients »). L’historique garde chaque client filtré à l’entrée en relation ou à la demande ; pour une mise à jour de liste, seuls les clients signalés.
+9. **Décision.** Une personne qui traite les alertes confirme ou écarte, avec une justification. Confirmée sur une liste de sanctions : interdiction de toute opération (gel) ; sur une liste PPE : client déclaré PPE ; sur la liste interne : surveillance. Écartée : ce nom de cette liste n’est plus signalé pour ce client, même dans les versions suivantes.
+10. **Ouverture de compte.** Pas d’avis favorable ni de validation tant qu’une correspondance attend ; refus définitif si le client est confirmé sur une liste de sanctions.
+11. **Listes.** Une version active par code ; un import remplace la liste entière et est refusé si une seule ligne est illisible. Un inscrit ne s’efface pas : il se radie à une date.
+12. **Droits.** `CONFORMITE.SURVEILLANCE.GERER` et `CONFORMITE.LISTES.GERER` au profil Conformité ; la consultation suit `CONFORMITE.ALERTES.CONSULTER`, la décision sur une correspondance `CONFORMITE.ALERTES.TRAITER`.
+
+**Questions.**
+
+1. Quelles listes BEKO suit-elle (ONU, UE, OFAC, liste nationale de l’ANIF, PPE camerounaises) et sous quelle forme les reçoit-elle ? Un fournisseur de filtrage est-il prévu ?
+2. Faut-il filtrer aussi les mandataires, dirigeants et bénéficiaires effectifs, et à quelle fréquence filtrer toute la clientèle ?
+3. Le seuil de 85 % convient-il, et une correspondance confirmée sur une liste de sanctions doit-elle être validée par une seconde personne avant le gel ?
+4. Un ordre de bourse déjà transmis doit-il être annulé quand son client est interdit d’opérer ?
+
+**Proposition.** Garder ces choix pour la recette ; la conformité crée ses listes et les charge par import, puis lance un filtrage de toute la clientèle.
 
 ---
 
