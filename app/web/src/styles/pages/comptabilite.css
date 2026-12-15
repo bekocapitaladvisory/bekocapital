@@ -87,3 +87,27 @@
   gap: 12px;
   align-items: start;
 }
+
+/* Définition de l'état choisi */
+.compta-aide {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 10px 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--primary-100);
+  border-radius: 10px;
+  background: var(--primary-50);
+  font-size: 13px;
+  color: var(--text);
+}
+.compta-aide > svg {
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  color: var(--primary);
+}
+.compta-aide b {
+  color: var(--primary-700);
+}

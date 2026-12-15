@@ -1,5 +1,5 @@
 import {
-  AlertTriangle, BookOpen, CheckCircle, Download, FilePlus2, FileSpreadsheet, FileText, FileUp, Lock, LockOpen, Pencil, Plus, Search, Trash2, Undo2, XCircle,
+  AlertTriangle, BookOpen, CheckCircle, Info, Download, FilePlus2, FileSpreadsheet, FileText, FileUp, Lock, LockOpen, Pencil, Plus, Search, Trash2, Undo2, XCircle,
 } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
@@ -682,6 +682,14 @@ const EN_TETES_MONTANTS = (
   </>
 );
 
+/** Définition de chaque état, pour un lecteur qui ne connaît pas la comptabilité (`COMPTABILITE_EXPLIQUEE_SIMPLEMENT.md`). */
+const DEFINITIONS_ETAT: Record<EtatComptable, string> = {
+  balance: 'pour chaque compte, ce qu’il y avait au début de la période, ce qui est entré, ce qui est sorti, et ce qui reste à la fin.',
+  'grand-livre': 'compte par compte, toutes les lignes écrites, une par une, dans l’ordre des dates, avec le solde après chaque ligne.',
+  'balance-tiers': 'pour chaque client ou autre personne (banque, État…), ce qu’il a dans chaque compte : ce qu’il doit à BEKO ou ce que BEKO lui doit.',
+  journal: 'les pièces d’un cahier (Caisse, une banque, Opérations diverses…) dans l’ordre où elles ont été écrites ; la centralisation en donne les totaux par journal et par mois.',
+};
+
 type ResultatEtat =
   | { etat: 'balance'; donnees: BalanceGenerale }
   | { etat: 'grand-livre'; donnees: GrandLivre }
@@ -790,6 +798,10 @@ function VueEtats() {
             </>
           )}
         </form>
+        <div className="compta-aide">
+          <Info />
+          <span><b>{ETATS_COMPTABLES[etat].libelle} :</b> {DEFINITIONS_ETAT[etat]}</span>
+        </div>
         <div className="small muted card-body" style={{ paddingBlock: 8 }}>
           Pièces validées ou exportées. Report : tout ce qui précède la période pour les comptes de bilan (classes 1 à 5), depuis le début de
           l’exercice pour les comptes de gestion (classes 6 à 8). Les soldes d’ouverture tenus dans Sage n’y figurent pas.
