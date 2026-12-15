@@ -24,9 +24,10 @@ Pour mettre à jour **l’API** sur Fly (pas seulement le front) :
 ```sh
 fly auth login   # une fois par machine
 ./deploy/deployer-api.sh
+./deploy/deployer-simulation.sh   # si app/simulation a changé
 ```
 
-Applications Fly : `beko-capital-api` (HTTP public), `beko-capital-sql` (SQL Server, réseau privé uniquement), région `fra`.
+Applications Fly : `beko-capital-api` (HTTP public), `beko-capital-sql` (SQL Server, réseau privé uniquement), `beko-capital-simulation` (service de calcul Python, réseau privé uniquement), région `fra`.
 
 ## Mettre à jour la base sur Fly.io
 

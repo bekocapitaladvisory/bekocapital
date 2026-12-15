@@ -35,11 +35,12 @@ Tests : `npm test` (API) et `app/simulation/.venv/bin/pytest -q`. Quand `app/api
 
 ## Démonstration en ligne
 
-Pour l'équipe, pendant le développement (Q-91) : l'application web sur Vercel (projet relié au dépôt GitHub, dossier `app/web`, redéployée à chaque envoi sur `main`), l'API et SQL Server sur Fly.io (`beko-capital-api`, `beko-capital-sql`, région `fra`). Vercel renvoie `/api` vers l'API (`app/web/vercel.json`) : le cookie de session reste sur le domaine de l'application. La base en ligne est une copie anonymisée de la base locale ; aucun courriel ne part.
+Pour l'équipe, pendant le développement (Q-91) : l'application web sur Vercel (projet relié au dépôt GitHub, dossier `app/web`, redéployée à chaque envoi sur `main`), l'API, SQL Server et le service de calcul sur Fly.io (`beko-capital-api`, `beko-capital-sql`, `beko-capital-simulation`, région `fra`). Vercel renvoie `/api` vers l'API (`app/web/vercel.json`) : le cookie de session reste sur le domaine de l'application. La base en ligne est une copie anonymisée de la base locale ; aucun courriel ne part.
 
 ```sh
 fly auth login
 deploy/deployer-api.sh                              # nouvelle version de l'API
+deploy/deployer-simulation.sh                       # nouvelle version du service de calcul (app/simulation)
 deploy/executer-sql.sh migration/etl/NN_x_beko.sql  # nouvelle migration, sans toucher aux données en ligne
 deploy/pousser-base.sh                              # remplace la base en ligne par une copie anonymisée de Beko
 ```
