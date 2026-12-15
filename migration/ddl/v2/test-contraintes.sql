@@ -1119,11 +1119,19 @@ SET @sql = @l5 + N' INSERT compta.affectation_comptable (axe, valeur_axe, id_com
 
 EXECUTE #essai N'Affectation comptable : axe hors domaine', @sql;
 
-SET @sql = @l5 + N' INSERT compta.affectation_comptable (axe, valeur_axe, resident, id_compte_general, date_debut) VALUES (N''TYPE_PERSONNE'', N''PP'', 1, @cg, ''1900-01-01''), (N''TYPE_PERSONNE'', N''PP'', 0, @cg, ''1900-01-01'');';
+SET @sql = @l5 + N' INSERT compta.affectation_comptable (axe, valeur_axe, resident, composante, id_compte_general, date_debut) VALUES (N''TYPE_PERSONNE'', N''PP'', 1, N''PRINCIPAL'', @cg, ''1900-01-01''), (N''TYPE_PERSONNE'', N''PP'', 0, N''PRINCIPAL'', @cg, ''1900-01-01''), (N''TYPE_PERSONNE'', N''PP'', 1, N''COMMISSION'', @cg, ''1900-01-01'');';
 
-EXECUTE #essai N'Affectation comptable : un compte pour les résidents, un autre pour les non-résidents', @sql, 0;
+EXECUTE #essai N'Affectation comptable : un compte pour les résidents, un autre pour les non-résidents, un par composante', @sql, 0;
 
-SET @sql = @l5 + N' INSERT compta.affectation_comptable (axe, valeur_axe, resident, id_compte_general, date_debut) VALUES (N''TYPE_PERSONNE'', N''PP'', 1, @cg, ''1900-01-01''), (N''TYPE_PERSONNE'', N''PP'', 1, @cg, ''1900-01-01'');';
+SET @sql = @l5 + N' INSERT compta.affectation_comptable (axe, valeur_axe, id_compte_general, date_debut) VALUES (N''TYPE_TITRE'', N''ACT'', @cg, ''1900-01-01'');';
+
+EXECUTE #essai N'Affectation comptable : axe autre que BANQUE sans composante', @sql;
+
+SET @sql = @l5 + N' INSERT compta.affectation_comptable (axe, valeur_axe, composante, id_compte_general, date_debut) VALUES (N''BANQUE'', N''BGFI'', N''PRINCIPAL'', @cg, ''1900-01-01'');';
+
+EXECUTE #essai N'Affectation comptable : banque avec une composante', @sql;
+
+SET @sql = @l5 + N' INSERT compta.affectation_comptable (axe, valeur_axe, resident, composante, id_compte_general, date_debut) VALUES (N''TYPE_PERSONNE'', N''PP'', 1, N''PRINCIPAL'', @cg, ''1900-01-01''), (N''TYPE_PERSONNE'', N''PP'', 1, N''PRINCIPAL'', @cg, ''1900-01-01'');';
 
 EXECUTE #essai N'Affectation comptable : deux comptes pour le même axe, la même valeur et la même date', @sql;
 

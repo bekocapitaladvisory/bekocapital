@@ -161,6 +161,48 @@ export const rouvrirPeriode = (id: number, motif: string) =>
 export const listerSchemas = (recherche?: string, historique = false) =>
   appel<Schema[]>(avecParametres('/compta/schemas', { recherche, historique: historique ? '1' : undefined }));
 export const typesSansSchema = () => appel<TypeSansSchema[]>('/compta/schemas/manquants');
+export const exporterSchemas = () => telecharger('/compta/schemas/export');
+export const importerSchemas = (f: { nomFichier: string; contenu: string }) =>
+  appel<{ versions: { type: string; code: string; dateDebut: string; remplacee: boolean; lignes: number }[] }>('/compta/schemas/import', { methode: 'POST', corps: f });
+
+export type AxeAffectation = 'SOCIETE' | 'CATEGORIE_TITRE' | 'TYPE_TITRE' | 'TYPE_PERSONNE';
+export const AXES_AFFECTATION: { code: AxeAffectation; libelle: string }[] = [
+  { code: 'TYPE_PERSONNE', libelle: 'Type de personne' },
+  { code: 'TYPE_TITRE', libelle: 'Type de titre' },
+  { code: 'CATEGORIE_TITRE', libelle: 'Catégorie comptable de titre' },
+  { code: 'SOCIETE', libelle: 'Société émettrice' },
+];
+export const COMPOSANTES_AFFECTABLES = ['PRINCIPAL', 'COMMISSION', 'COMMISSION_MARCHE', 'TVA', 'IRCM', 'CHARGE', 'MARGE', 'REVENU'] as const;
+export interface Affectation {
+  id: number;
+  axe: AxeAffectation;
+  valeur: string;
+  libelleValeur: string | null;
+  resident: boolean | null;
+  composante: (typeof COMPOSANTES_AFFECTABLES)[number];
+  idCompteGeneral: number;
+  compte: string;
+  libelleCompte: string;
+  dateDebut: string;
+  dateFin: string | null;
+  enVigueur: boolean;
+  par: string | null;
+}
+export interface SaisieAffectation {
+  axe: AxeAffectation;
+  valeur: string;
+  resident: boolean | null;
+  composante: (typeof COMPOSANTES_AFFECTABLES)[number];
+  idCompteGeneral: number;
+  dateDebut: string;
+}
+export const listerAffectations = (historique: boolean, axe?: AxeAffectation) =>
+  appel<Affectation[]>(avecParametres('/compta/affectations', { historique: historique ? '1' : undefined, axe }));
+export const valeursAxes = () => appel<Record<AxeAffectation, { code: string; libelle: string }[]>>('/compta/affectations/valeurs');
+export const enregistrerAffectation = (s: SaisieAffectation) =>
+  appel<{ id: number; inchange: boolean }>('/compta/affectations', { methode: 'POST', corps: s });
+export const terminerAffectation = (id: number, dateFin: string) =>
+  appel<{ id: number; dateFin: string }>(`/compta/affectations/${id}/terminer`, { methode: 'POST', corps: { dateFin } });
 export const enregistrerVersionSchema = (corps: {
   idTypeOperation: number; libelle: string; idJournal: number; dateDebut: string;
   lignes: { idCompteGeneral: number; idCompteNonResident: number | null; sens: Sens; composante: string; libelle: string | null }[];

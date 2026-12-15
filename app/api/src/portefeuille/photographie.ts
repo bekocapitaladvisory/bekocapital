@@ -2,14 +2,14 @@ import { requete, sql, type Executant } from '../db.js';
 import { prochainJourOuvre } from '../noyau/calendrier.js';
 import { joursFeries } from '../tenue/seance.js';
 import { jour } from './lecture.js';
-import { echeancesObligations, prix, type SourceCours } from './sdb.js';
+import { COLONNES_PRIX, DERNIERS_PRIX, echeancesObligations, prix, type SourceCours } from './sdb.js';
 import { couponCouru, JOURS_REGLEMENT, nominalAmorti, type Obligation } from './valorisation.js';
 
 /**
  * Photographie des positions et des soldes à la clôture de séance (RGM-016, CNF-004) : un état arrêté à une séance
  * clôturée se lit dans tenue.snapshot_*, pour être réédité à l'identique quoi qu'il arrive ensuite aux positions.
- * Valorisation du portefeuille SDB (EXF-117) : dernier cours validé au jour, à défaut prix de souscription ou nominal
- * restant ; coupon couru des obligations arrondi compte par compte, comme Atlantis.
+ * Valorisation du portefeuille SDB (EXF-117) : dernier cours validé au jour ou prix théorique validé plus récent
+ * (RGM-073), à défaut prix de souscription ou nominal restant ; coupon couru des obligations arrondi compte par compte, comme Atlantis.
  */
 export interface PositionValorisee {
   idCompteTitre: number;
@@ -44,15 +44,11 @@ export async function valoriserPositions(ex: Executant, aujourdhui: string, idCo
            ti.type_titre AS typeTitre, ti.est_cote AS estCote, ti.valeur_nominale AS valeurNominale,
            ti.cours_souscription AS coursSouscription, ob.mode_amortissement AS modeAmortissement, ob.type_marche AS typeMarche,
            ob.periodicite, ob.taux_net AS tauxNet, ob.taux_ircm AS tauxIrcm, ${jour('ob.date_jouissance', 'dateJouissance')},
-           dc.cours_cloture AS dernierCours
+           ${COLONNES_PRIX}
     FROM tenue.position po
     JOIN referentiel.titre ti ON ti.id = po.id_titre
     LEFT JOIN referentiel.titre_obligataire ob ON ob.id_titre = ti.id
-    OUTER APPLY (SELECT TOP (1) co.cours_cloture
-                 FROM referentiel.cours_titre co JOIN tenue.seance s ON s.id = co.id_seance
-                 WHERE co.id_titre = ti.id AND co.valide = 1 AND co.cours_cloture > 0 AND s.date_seance <= @jour
-                   AND (ti.date_cotation IS NULL OR s.date_seance >= ti.date_cotation)
-                 ORDER BY s.date_seance DESC) dc
+    ${DERNIERS_PRIX('@jour')}
     WHERE po.quantite <> 0 AND (@ct IS NULL OR po.id_compte_titre = @ct)
     ORDER BY po.id_compte_titre, po.id_titre`);
   const brutes = r.recordset as (Record<string, unknown> & { idCompteTitre: number; idTitre: number; typeTitre: string })[];
@@ -76,6 +72,7 @@ export async function valoriserPositions(ex: Executant, aujourdhui: string, idCo
     const nominal = obligation ? nominalAmorti(obligation, aujourdhui) : valeurNominale;
     const { cours, source } = prix({
       typeTitre: l.typeTitre, valeurNominale, estCote: Boolean(l.estCote), dernierCours: num(l.dernierCours), coursSouscription: num(l.coursSouscription),
+      dateCours: l.dateCours as string | null, prixTheorique: num(l.prixTheorique), dateTheorique: l.dateTheorique as string | null,
     }, nominal ?? 0);
     const quantite = Number(l.quantite);
     const interets = obligation ? Math.round(quantite * couponCouru(obligation, aujourdhui, reglement)) : 0;

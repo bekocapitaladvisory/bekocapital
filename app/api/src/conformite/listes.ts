@@ -5,16 +5,19 @@ import { ErreurMetier } from '../erreurs.js';
 import type { Auteur } from '../noyau/auteur.js';
 import { contient } from '../noyau/recherche.js';
 import { decouper, jour } from '../portefeuille/lecture.js';
+import { avecLecteur, clientVisible, type Lecteur } from '../portefeuille/visibilite.js';
 import { auditer } from '../securite/depot.js';
 import { filtrer } from './filtrage.js';
+import { clientLieAElement } from './liensRisque.js';
 import { jourDeReference } from './surveillance.js';
 
 /**
  * Paramètres LAB-FT (EXF-240, Q-17, Q-92) : listes de sanctions, de personnes politiquement exposées et liste interne,
  * avec leurs inscrits ; pays, fonctions et secteurs d'activité à risque.
  *
- * Une liste reçue d'une autorité (ONU, UE, OFAC, ANIF…) s'importe en CSV comme une nouvelle version complète : la
- * version précédente est désactivée, ses inscrits restent pour l'historique des filtrages. Les inscrits se saisissent
+ * Une liste reçue d'une autorité (ONU, UE, OFAC, ANIF…) s'importe en CSV : le premier fichier remplit la liste vide,
+ * les suivants en font une nouvelle version complète ; la version précédente est désactivée, ses inscrits restent pour
+ * l'historique des filtrages. Les inscrits se saisissent
  * aussi à la main (liste interne surtout) et se radient, sans s'effacer. Chaque ajout est aussitôt rapproché de tous
  * les clients (filtrage.ts).
  */
@@ -254,9 +257,38 @@ export async function lireImport(ex: Executant, contenu: string): Promise<Lectur
   return { lignes, rejets };
 }
 
+type Liste = Awaited<ReturnType<typeof lireListe>>;
+
+/** La version précédente est désactivée ; la nouvelle porte une date postérieure. */
+async function nouvelleVersion(tx: sql.Transaction, auteur: Auteur, l: Liste, dateVersion: string) {
+  const deja = await requete(tx).input('code', sql.NVarChar(32), l.code).input('d', sql.Date, dateVersion).query(`
+    SELECT ${jour('MAX(date_version)', 'derniere')}, SUM(CASE WHEN date_version = @d THEN 1 ELSE 0 END) AS memeDate
+    FROM conformite.liste_sanction WHERE code = @code`);
+  if (Number(deja.recordset[0]!.memeDate)) throw new ErreurMetier(409, 'VERSION_EXISTANTE', `La liste ${l.code} a déjà une version du ${dateVersion.split('-').reverse().join('/')}.`);
+  if (dateVersion < (deja.recordset[0]!.derniere as string)) {
+    throw new ErreurMetier(409, 'VERSION_ANTERIEURE', 'La date de version précède celle de la dernière version reçue.');
+  }
+  await requete(tx).input('code', sql.NVarChar(32), l.code).input('auteur', sql.NVarChar(128), auteur.login).query(`
+    UPDATE conformite.liste_sanction SET actif = 0, modifie_le = SYSUTCDATETIME(), modifie_par = @auteur WHERE code = @code AND actif = 1`);
+  const v = await requete(tx).input('code', sql.NVarChar(32), l.code).input('libelle', sql.NVarChar(255), l.libelle)
+    .input('type', sql.NVarChar(32), l.type).input('source', sql.NVarChar(255), l.source).input('d', sql.Date, dateVersion)
+    .input('auteur', sql.NVarChar(128), auteur.login).query(`
+      INSERT INTO conformite.liste_sanction (code, libelle, type_liste, source, date_version, cree_par)
+      OUTPUT CAST(INSERTED.id AS INT) AS id VALUES (@code, @libelle, @type, @source, @d, @auteur)`);
+  return Number(v.recordset[0]!.id);
+}
+
+/** Liste encore vide : le fichier la remplit, à la date de version du fichier. */
+async function premierChargement(tx: sql.Transaction, auteur: Auteur, l: Liste, dateVersion: string) {
+  if (!l.actif) throw new ErreurMetier(409, 'LISTE_INACTIVE', `Cette version de la liste ${l.code} est désactivée : réactivez-la d’abord.`);
+  await requete(tx).input('id', sql.BigInt, l.id).input('d', sql.Date, dateVersion).input('auteur', sql.NVarChar(128), auteur.login).query(`
+    UPDATE conformite.liste_sanction SET date_version = @d, modifie_le = SYSUTCDATETIME(), modifie_par = @auteur WHERE id = @id`);
+  return l.id;
+}
+
 /**
- * Nouvelle version de la liste à partir du fichier (la liste complète à la date de version) : la version précédente est
- * désactivée, puis tous les clients sont rapprochés de la nouvelle. Refusé si le fichier a des lignes rejetées.
+ * Charge le fichier (la liste complète à la date de version) : dans la liste si elle est encore vide, sinon dans une
+ * nouvelle version qui remplace l'active ; puis tous les clients sont rapprochés. Refusé si le fichier a des lignes rejetées.
  */
 export async function importerVersion(tx: sql.Transaction, auteur: Auteur, idListe: number, s: { dateVersion: string; contenu: string; nomFichier: string }) {
   const l = await lireListe(tx, idListe, true);
@@ -267,22 +299,8 @@ export async function importerVersion(tx: sql.Transaction, auteur: Auteur, idLis
       rejets.map((r) => `Ligne ${r.ligne} : ${r.motif}`));
   }
   if (!lignes.length) throw new ErreurMetier(400, 'FICHIER_VIDE', 'Le fichier ne contient aucun inscrit.');
-  const deja = await requete(tx).input('code', sql.NVarChar(32), l.code).input('d', sql.Date, s.dateVersion).query(`
-    SELECT ${jour('MAX(date_version)', 'derniere')}, SUM(CASE WHEN date_version = @d THEN 1 ELSE 0 END) AS memeDate
-    FROM conformite.liste_sanction WHERE code = @code`);
-  if (Number(deja.recordset[0]!.memeDate)) throw new ErreurMetier(409, 'VERSION_EXISTANTE', `La liste ${l.code} a déjà une version du ${s.dateVersion.split('-').reverse().join('/')}.`);
-  if (s.dateVersion < (deja.recordset[0]!.derniere as string)) {
-    throw new ErreurMetier(409, 'VERSION_ANTERIEURE', 'La date de version précède celle de la dernière version reçue.');
-  }
-
-  await requete(tx).input('code', sql.NVarChar(32), l.code).input('auteur', sql.NVarChar(128), auteur.login).query(`
-    UPDATE conformite.liste_sanction SET actif = 0, modifie_le = SYSUTCDATETIME(), modifie_par = @auteur WHERE code = @code AND actif = 1`);
-  const v = await requete(tx).input('code', sql.NVarChar(32), l.code).input('libelle', sql.NVarChar(255), l.libelle)
-    .input('type', sql.NVarChar(32), l.type).input('source', sql.NVarChar(255), l.source).input('d', sql.Date, s.dateVersion)
-    .input('auteur', sql.NVarChar(128), auteur.login).query(`
-      INSERT INTO conformite.liste_sanction (code, libelle, type_liste, source, date_version, cree_par)
-      OUTPUT CAST(INSERTED.id AS INT) AS id VALUES (@code, @libelle, @type, @source, @d, @auteur)`);
-  const idVersion = Number(v.recordset[0]!.id);
+  const remplie = await requete(tx).input('l', sql.BigInt, l.id).query(`SELECT TOP (1) 1 AS x FROM conformite.liste_sanction_entree WHERE id_liste_sanction = @l`);
+  const idVersion = remplie.recordset.length ? await nouvelleVersion(tx, auteur, l, s.dateVersion) : await premierChargement(tx, auteur, l, s.dateVersion);
   for (let i = 0; i < lignes.length; i += 1000) {
     const lot = lignes.slice(i, i + 1000).map((x) => ({
       t: x.type, n: x.nom, a: x.autresNoms, dn: x.datesNaissance, ln: x.lieuNaissance, tp: x.typePiece, np: x.numeroPiece, p: x.idPays,
@@ -298,7 +316,7 @@ export async function importerVersion(tx: sql.Transaction, auteur: Auteur, idLis
   }
   await auditer(tx, {
     idUtilisateur: auteur.id, action: 'LISTE_LABFT_IMPORTEE', entite: 'conformite.liste_sanction', idEntite: idVersion, idConnexion: auteur.idConnexion,
-    detail: { liste: l.code, versionPrecedente: l.id, dateVersion: s.dateVersion, fichier: s.nomFichier, inscrits: lignes.length },
+    detail: { liste: l.code, versionPrecedente: idVersion === l.id ? null : l.id, dateVersion: s.dateVersion, fichier: s.nomFichier, inscrits: lignes.length },
   });
   const filtrage = await filtrer(tx, auteur, { declencheur: 'MISE_A_JOUR_LISTE', idListe: idVersion });
   return { id: idVersion, inscrits: lignes.length, filtrage };
@@ -313,14 +331,29 @@ export async function listerElements(ex: Executant, enCours: boolean) {
     SELECT CAST(er.id AS INT) AS id, er.type_element AS type, CAST(er.id_pays AS INT) AS idPays, p.libelle AS pays, p.code_alpha2 AS codePays,
            er.valeur, COALESCE(lv.libelle, er.valeur) AS valeurLibelle, er.cause,
            ${jour('er.date_debut', 'dateDebut')}, ${jour('er.date_fin', 'dateFin')},
-           CAST(CASE WHEN er.date_debut <= @ref AND (er.date_fin IS NULL OR er.date_fin >= @ref) THEN 1 ELSE 0 END AS BIT) AS enVigueur
+           CAST(CASE WHEN er.date_debut <= @ref AND (er.date_fin IS NULL OR er.date_fin >= @ref) THEN 1 ELSE 0 END AS BIT) AS enVigueur,
+           (SELECT COUNT(*) FROM referentiel.client cl WHERE cl.statut <> N'INACTIF' AND ${clientLieAElement('cl', 'er', 'p')}) AS clients
     FROM conformite.element_risque er
     LEFT JOIN referentiel.pays p ON p.id = er.id_pays
     LEFT JOIN referentiel.liste_valeur lv ON lv.code = er.valeur
       AND lv.code_domaine = CASE er.type_element WHEN N'FONCTION' THEN N'PROFESSION' ELSE N'SECTEUR_ACTIVITE' END
     WHERE @enCours = 0 OR er.date_fin IS NULL OR er.date_fin >= @ref
     ORDER BY er.type_element, COALESCE(p.libelle, lv.libelle, er.valeur), er.date_debut DESC`);
-  return r.recordset.map((x) => ({ ...x, enVigueur: Boolean(x.enVigueur) }));
+  return r.recordset.map((x) => ({ ...x, enVigueur: Boolean(x.enVigueur), clients: Number(x.clients) }));
+}
+
+/** Clients actifs concernés par un élément à risque (au plus 500). */
+export async function clientsDeLElement(ex: Executant, l: Lecteur, id: number) {
+  const r = await avecLecteur(requete(ex), l).input('id', sql.BigInt, id).query(`
+    SELECT TOP (500) CAST(cl.id AS INT) AS id, t.code, cl.numero_client AS numero,
+           CASE WHEN ${clientVisible('cl')} THEN t.nom_ou_raison_sociale ELSE N'Tiers non visible' END AS nom
+    FROM conformite.element_risque er
+    LEFT JOIN referentiel.pays p ON p.id = er.id_pays
+    JOIN referentiel.client cl ON cl.statut <> N'INACTIF' AND ${clientLieAElement('cl', 'er', 'p')}
+    JOIN referentiel.tiers t ON t.id = cl.id_tiers
+    WHERE er.id = @id
+    ORDER BY t.code`);
+  return r.recordset as { id: number; code: string; numero: string; nom: string }[];
 }
 
 export async function optionsElements(ex: Executant) {

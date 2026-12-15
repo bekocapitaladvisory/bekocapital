@@ -19,6 +19,7 @@ export interface RegleAlerte {
   code: string;
   libelle: string;
   famille: string;
+  familleLibelle: string;
   nature: string;
   criticite: string;
   bloquant: boolean;
@@ -113,17 +114,18 @@ export async function modifierConfiguration(
 
 export async function listerReglesCatalogue(ex: Executant, jour: string): Promise<RegleAlerte[]> {
   const r = await requete(ex).input('jour', sql.Date, jour).query(`
-    SELECT ar.id, ar.code, ar.libelle, ar.famille, ar.nature, ar.criticite, ar.bloquant, ar.version,
-           ar.date_debut AS dateDebut, ar.date_fin AS dateFin, ar.actif, ar.parametres
+    SELECT ar.id, ar.code, ar.libelle, ar.famille, COALESCE(f.libelle, ar.famille) AS familleLibelle, ar.nature, ar.criticite,
+           ar.bloquant, ar.version, ar.date_debut AS dateDebut, ar.date_fin AS dateFin, ar.actif, ar.parametres
     FROM referentiel.alerte_regle ar
-    WHERE ar.actif = 1 AND ar.date_debut <= @jour AND (ar.date_fin IS NULL OR ar.date_fin >= @jour)
-    ORDER BY ar.famille, ar.code, ar.version DESC`);
+    LEFT JOIN referentiel.liste_valeur f ON f.code_domaine = N'FAMILLE_ALERTE' AND f.code = ar.famille
+    WHERE ar.date_debut <= @jour AND (ar.date_fin IS NULL OR ar.date_fin >= @jour)
+    ORDER BY COALESCE(f.ordre, 999), ar.code, ar.version DESC`);
   const dest = new Map<number, string[]>();
   const d = await requete(ex).input('jour', sql.Date, jour).query(`
     SELECT d.id_alerte_regle AS id, d.code_profil AS profil
     FROM referentiel.alerte_regle_destinataire d
     INNER JOIN referentiel.alerte_regle ar ON ar.id = d.id_alerte_regle
-    WHERE ar.actif = 1 AND ar.date_debut <= @jour AND (ar.date_fin IS NULL OR ar.date_fin >= @jour)`);
+    WHERE ar.date_debut <= @jour AND (ar.date_fin IS NULL OR ar.date_fin >= @jour)`);
   for (const row of d.recordset) {
     const id = Number(row.id);
     const liste = dest.get(id) ?? [];
@@ -135,6 +137,7 @@ export async function listerReglesCatalogue(ex: Executant, jour: string): Promis
     code: l.code as string,
     libelle: l.libelle as string,
     famille: l.famille as string,
+    familleLibelle: l.familleLibelle as string,
     nature: l.nature as string,
     criticite: l.criticite as string,
     bloquant: Boolean(l.bloquant),

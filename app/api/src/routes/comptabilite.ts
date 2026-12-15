@@ -1,8 +1,10 @@
 import { resolve } from 'node:path';
 import { z } from 'zod';
+import * as affectations from '../compta/affectations.js';
 import * as aNouveaux from '../compta/aNouveaux.js';
 import * as compta from '../compta/comptabilite.js';
 import * as etats from '../compta/etatsComptables.js';
+import * as importSchemas from '../compta/importSchemas.js';
 import { enTransaction } from '../db.js';
 import type { Depot } from '../documents/documents.js';
 import type { Contexte } from '../http/contexte.js';
@@ -55,6 +57,17 @@ const piece = z.object({
 });
 
 const periodeExport = z.object({ debut: dateIso, fin: dateIso });
+
+const fichierCsv = z.object({ nomFichier: z.string().trim().min(1).max(255), contenu: z.string().min(1).max(900_000) });
+
+const affectation = z.object({
+  axe: z.enum(affectations.AXES),
+  valeur: z.string().trim().min(1).max(64),
+  resident: z.boolean().nullable(),
+  composante: z.enum(affectations.COMPOSANTES_AFFECTABLES),
+  idCompteGeneral: identifiant,
+  dateDebut: dateIso,
+});
 
 const reprise = z.object({
   dateEcriture: dateIso,
@@ -132,6 +145,34 @@ export function routesComptabilite({ app, pool, config, exiger, auteur }: Contex
   app.post('/api/compta/schemas', { preHandler: parametrer }, async (requete, reponse) => {
     const v = versionSchema.parse(requete.body);
     return reponse.code(201).send(await enTransaction(pool, (tx) => compta.enregistrerVersionSchema(tx, auteur(requete), v)));
+  });
+  app.get('/api/compta/schemas/export', { preHandler: consulter }, async (_requete, reponse) =>
+    reponse
+      .header('Content-Type', 'text/csv; charset=utf-8')
+      .header('Content-Disposition', 'attachment; filename="schemas-comptables.csv"')
+      .header('Cache-Control', 'no-store')
+      .send(await importSchemas.exporter(pool)));
+  app.post('/api/compta/schemas/import', { preHandler: parametrer, bodyLimit: 1_000_000 }, async (requete, reponse) => {
+    const f = fichierCsv.parse(requete.body);
+    return reponse.code(201).send(await enTransaction(pool, (tx) => importSchemas.importer(tx, auteur(requete), f.nomFichier, f.contenu)));
+  });
+
+  // Affectations par axe (Q-96)
+  app.get('/api/compta/affectations', { preHandler: consulter }, async (requete) => {
+    const f = z.object({
+      historique: z.enum(['0', '1']).default('0').transform((v) => v === '1'), axe: z.enum(affectations.AXES).optional(),
+    }).parse(requete.query);
+    return affectations.lister(pool, f);
+  });
+  app.get('/api/compta/affectations/valeurs', { preHandler: consulter }, async () => affectations.valeursAxes(pool));
+  app.post('/api/compta/affectations', { preHandler: parametrer }, async (requete, reponse) => {
+    const s = affectation.parse(requete.body);
+    return reponse.code(201).send(await enTransaction(pool, (tx) => affectations.enregistrer(tx, auteur(requete), s)));
+  });
+  app.post('/api/compta/affectations/:id/terminer', { preHandler: parametrer }, async (requete) => {
+    const { id } = parId.parse(requete.params);
+    const { dateFin } = z.object({ dateFin: dateIso }).parse(requete.body);
+    return enTransaction(pool, (tx) => affectations.terminer(tx, auteur(requete), id, dateFin));
   });
 
   // Pièces

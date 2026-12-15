@@ -1,4 +1,4 @@
-import { AlertTriangle, Archive, CheckCircle, FileWarning, Search, ShieldAlert, Undo2, UserPlus } from 'lucide-react';
+import { AlertTriangle, Archive, CheckCircle, FileText, FileWarning, Paperclip, Search, ShieldAlert, Undo2, UserPlus } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { messageErreur, type Page } from '../../api';
@@ -13,6 +13,8 @@ import {
   listerAlertes,
   optionsAlertes,
   rouvrirAlerte,
+  telechargerPieceConformite,
+  verserPieceAlerte,
   type AlerteLabFt,
   type CompteursAlertes,
   type DecisionAlerte,
@@ -21,6 +23,7 @@ import {
   type OptionsAlertes,
   type StatutAlerte,
 } from '../../api/conformite';
+import { taille } from '../../components/Documents';
 import Pagination from '../../components/Pagination';
 import { useFicheDemandee, useFiltresUrl } from '../../components/useFiltresUrl';
 import { dateHeure, jour, nombre } from '../../format';
@@ -191,28 +194,45 @@ export default function CorbeilleAlertes() {
               </button>
             ))}
           </div>
-          <form className="card-head filtres-liste conformite-filtres" onSubmit={rechercher}>
-            <div className="search grow">
-              <Search />
-              <input value={saisie} onChange={(e) => { setSaisie(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="Code ou nom du client, opération, libellé…" />
+          <form className="card-head filtres-legendes" onSubmit={rechercher}>
+            <label className="champ client">
+              <span>Recherche</span>
+              <div className="search">
+                <Search />
+                <input value={saisie} onChange={(e) => { setSaisie(e.target.value); if (!e.target.value.trim()) modifier({ q: '' }); }} placeholder="Client, opération, libellé…" />
+              </div>
+            </label>
+            <label className="champ">
+              <span>Type d’alerte</span>
+              <select className="input type" value={filtre.type ?? ''} onChange={(e) => modifier({ type: e.target.value })}>
+                <option value="">Tous les types</option>
+                {options?.types.map((t) => <option key={t.code} value={t.code}>{t.libelle}</option>)}
+              </select>
+            </label>
+            <label className="champ">
+              <span>Origine</span>
+              <select className="input origine" value={lire('origine')} onChange={(e) => modifier({ origine: e.target.value })}>
+                <option value="">Toutes origines</option>
+                <option value="APPLICATION">Levées par l’application</option>
+                <option value="ATLANTIS">Reprises d’Atlantis</option>
+              </select>
+            </label>
+            <div className="champ">
+              <span>Période</span>
+              <div className="periode">
+                <input className="input date" type="date" value={filtre.du ?? ''} onChange={(e) => modifier({ du: e.target.value })} title="Du" />
+                <span>→</span>
+                <input className="input date" type="date" value={filtre.au ?? ''} onChange={(e) => modifier({ au: e.target.value })} title="Au" />
+              </div>
             </div>
-            <select className="input" value={filtre.type ?? ''} onChange={(e) => modifier({ type: e.target.value })}>
-              <option value="">Tous les types</option>
-              {options?.types.map((t) => <option key={t.code} value={t.code}>{t.libelle}</option>)}
-            </select>
-            <select className="input" value={lire('origine')} onChange={(e) => modifier({ origine: e.target.value })}>
-              <option value="">Toutes origines</option>
-              <option value="APPLICATION">Levées par l’application</option>
-              <option value="ATLANTIS">Reprises d’Atlantis</option>
-            </select>
-            <input className="input" type="date" value={filtre.du ?? ''} onChange={(e) => modifier({ du: e.target.value })} title="Du" />
-            <input className="input" type="date" value={filtre.au ?? ''} onChange={(e) => modifier({ au: e.target.value })} title="Au" />
-            <label className="row small" style={{ gap: 4 }}>
-              <input type="checkbox" checked={filtre.aMoi} onChange={(e) => modifier({ moi: e.target.checked ? '1' : '' })} /> Confiées à moi
-            </label>
-            <label className="row small" style={{ gap: 4 }}>
-              <input type="checkbox" checked={filtre.sansObjet} onChange={(e) => modifier({ sansObjet: e.target.checked ? '1' : '' })} /> Objet annulé
-            </label>
+            <div className="cases">
+              <label>
+                <input type="checkbox" checked={filtre.aMoi} onChange={(e) => modifier({ moi: e.target.checked ? '1' : '' })} /> Confiées à moi
+              </label>
+              <label>
+                <input type="checkbox" checked={filtre.sansObjet} onChange={(e) => modifier({ sansObjet: e.target.checked ? '1' : '' })} /> Objet annulé
+              </label>
+            </div>
             <button type="submit" className="btn sm"><Search /> Filtrer</button>
           </form>
           {traiter && (
@@ -286,6 +306,7 @@ export default function CorbeilleAlertes() {
               occupe={occupe}
               ouvrir={ouvrir}
               agir={agir}
+              signaler={setErreur}
             />
           ) : (
             <div className="card">
@@ -320,19 +341,24 @@ function DetailAlerte(props: {
   occupe: boolean;
   ouvrir: (id: number) => void;
   agir: (action: () => Promise<unknown>, message: string) => Promise<boolean>;
+  signaler: (erreur: string) => void;
 }) {
   const { alerte: a, operation: op, dossier, autresAlertes } = props.fiche;
   const [destinataire, setDestinataire] = useState('');
   const [consigne, setConsigne] = useState('');
   const [texte, setTexte] = useState('');
+  const choixFichier = useRef<HTMLInputElement>(null);
   const estOuverte = ouverte(a.statut);
   const ailleurs = a.idAffecte !== null && !a.aMoi;
   const texteValide = texte.trim().length >= MOTIF_MIN;
 
   const decider = (decision: DecisionAlerte) => props.agir(
     () => deciderAlerte(a.id, decision, texte.trim()),
-    decision === 'DECLARATION' ? 'Alerte close par une déclaration de soupçon.' : 'Alerte classée sans suite.',
+    decision === 'DECLARATION'
+      ? 'Alerte close : la déclaration de soupçon est ouverte en brouillon, à rédiger puis transmettre à l’ANIF.'
+      : 'Alerte classée sans suite.',
   );
+  const declaration = props.fiche.declaration;
 
   return (
     <div className="card">
@@ -354,6 +380,16 @@ function DetailAlerte(props: {
           {a.ppe && <span className="badge b-violet" style={{ marginLeft: 6 }}>PPE</span>}
           {autresAlertes.total > 0 && <div className="xs muted">{nombre(autresAlertes.total)} autre(s) alerte(s) sur ce client</div>}
         </div>
+
+        {declaration && (
+          <div className={`banner small ${declaration.statut === 'BROUILLON' ? 'warn' : 'info'}`}>
+            <FileText /> Déclaration de soupçon{' '}
+            <Link className="mono bold" to={`/conformite/declarations?fiche=${declaration.id}`}>{declaration.reference}</Link>
+            {declaration.statut === 'BROUILLON' && ' — brouillon à rédiger et transmettre'}
+            {declaration.statut === 'TRANSMISE' && ` — transmise à l’ANIF le ${jour(declaration.dateDeclaration)}`}
+            {declaration.statut === 'ANNULEE' && ' — annulée'}
+          </div>
+        )}
 
         {a.description && <div className="banner info small" style={{ whiteSpace: 'pre-wrap' }}>{a.description}</div>}
         {!a.description && a.libelle && <div className="small">{a.libelle}</div>}
@@ -394,8 +430,15 @@ function DetailAlerte(props: {
                 <div className="xs muted">{dateHeure(d.le)} · {d.nom || d.login}</div>
                 <div className="small">
                   <strong>{d.decision === 'DECLARATION' ? 'Déclaration de soupçon' : d.decision === 'CLASSEMENT' ? 'Classement sans suite' : ACTIONS[d.action]}</strong>
-                  {d.commentaire ? ` — ${d.commentaire}` : ''}
+                  {d.commentaire && d.commentaire !== d.nomDocument ? ` — ${d.commentaire}` : ''}
                 </div>
+                {d.idDocument && (
+                  <button type="button" className="lien-piece small"
+                    onClick={() => telechargerPieceConformite(d.idDocument!).catch((e) => props.signaler(messageErreur(e)))}>
+                    <Paperclip /> {d.nomDocument ?? `Pièce n° ${d.idDocument}`}
+                    {d.tailleDocument ? <span className="xs muted"> · {taille(d.tailleDocument)}</span> : null}
+                  </button>
+                )}
               </li>
             ))}
           </ol>
@@ -426,6 +469,16 @@ function DetailAlerte(props: {
                   <button type="button" className="btn sm" disabled={props.occupe || !texteValide}
                     onClick={() => props.agir(() => analyserAlerte(a.id, texte.trim()), 'Note versée au dossier.')}>
                     Verser au dossier
+                  </button>
+                  <input ref={choixFichier} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.csv,.txt"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (f) void props.agir(() => verserPieceAlerte(a.id, f, texte.trim().slice(0, 1000) || null), `Pièce « ${f.name} » versée au dossier.`);
+                    }} />
+                  <button type="button" className="btn sm" disabled={props.occupe} onClick={() => choixFichier.current?.click()}
+                    title="Le texte saisi, s’il y en a, accompagne la pièce comme observation.">
+                    <Paperclip /> Joindre une pièce
                   </button>
                   <span className="grow" />
                   <button type="button" className="btn sm success" disabled={props.occupe || !texteValide} onClick={() => decider('CLASSEMENT')}>

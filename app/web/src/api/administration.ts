@@ -41,6 +41,7 @@ export interface RegleAlerte {
   code: string;
   libelle: string;
   famille: string;
+  familleLibelle: string;
   nature: string;
   criticite: string;
   bloquant: boolean;

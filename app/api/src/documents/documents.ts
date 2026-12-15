@@ -231,8 +231,52 @@ async function enregistrer(tx: sql.Transaction, auteur: Auteur, idUtilisateur: n
 export async function deposer(
   tx: sql.Transaction, auteur: Auteur, l: Lecteur, depot: Depot, m: MetaDepot, contenu: Buffer, remplace: number | null = null,
 ) {
-  const idUtilisateur = exigerUtilisateur(auteur);
+  exigerUtilisateur(auteur);
   await exigerVisible(tx, l, m.typeEntite, m.idEntite);
+  return ecrirePiece(tx, auteur, depot, m, contenu, remplace);
+}
+
+/**
+ * Pièces de la conformité (dossier d'une alerte, déclaration de soupçon) : hors des routes génériques, pour que
+ * personne d'autre n'apprenne qu'un client est suspect. Le module appelant contrôle l'accès à l'entité.
+ */
+export const ENTITES_CONFIDENTIELLES = ['ALERTE_LABFT', 'DECLARATION_SOUPCON'] as const;
+export type EntiteConfidentielle = (typeof ENTITES_CONFIDENTIELLES)[number];
+
+export async function deposerConfidentiel(
+  tx: sql.Transaction, auteur: Auteur, depot: Depot,
+  m: { typeEntite: EntiteConfidentielle; idEntite: number; nomFichier: string; observations: string | null }, contenu: Buffer,
+) {
+  return ecrirePiece(tx, auteur, depot, {
+    ...m, idTypeDocument: null, dateDocument: null, dateFinValidite: null, referencePiece: null,
+  }, contenu, null);
+}
+
+/** Contenu d'une pièce de la conformité, vérifié contre son empreinte ; chaque lecture est tracée. */
+export async function lireFichierConfidentiel(ex: Executant, auteur: Auteur, depot: Depot, idDocument: number) {
+  const r = await requete(ex).input('id', sql.BigInt, idDocument).query(`
+    SELECT d.type_entite AS entite, CAST(d.id_entite AS INT) AS idEntite, d.nom_fichier AS nom, d.chemin_fichier AS chemin,
+           d.empreinte, d.type_mime AS typeMime
+    FROM referentiel.document d WHERE d.id = @id`);
+  const d = r.recordset[0] as { entite: string; idEntite: number; nom: string | null; chemin: string | null; empreinte: string | null; typeMime: string | null } | undefined;
+  if (!d || !(ENTITES_CONFIDENTIELLES as readonly string[]).includes(d.entite)) {
+    throw new ErreurMetier(404, 'DOCUMENT_INCONNU', 'Document introuvable.');
+  }
+  if (!d.chemin) throw new ErreurMetier(404, 'FICHIER_ABSENT', 'Ce document n’a pas de fichier.');
+  const contenu = await contenuVerifie(depot, d.chemin, d.empreinte);
+  await auditer(ex, {
+    idUtilisateur: auteur.id, action: 'DOCUMENT_TELECHARGE', entite: 'referentiel.document', idEntite: idDocument,
+    idConnexion: auteur.idConnexion, detail: { typeEntite: d.entite, idEntite: d.idEntite, nom: d.nom },
+  });
+  const extension = extname(d.nom ?? d.chemin).slice(1).toLowerCase();
+  return { nom: d.nom ?? basename(d.chemin), typeMime: d.typeMime ?? TYPES_MIME[extension] ?? 'application/octet-stream', contenu };
+}
+
+async function ecrirePiece(
+  tx: sql.Transaction, auteur: Auteur, depot: Depot,
+  m: Omit<MetaDepot, 'typeEntite'> & { typeEntite: Entite | EntiteConfidentielle }, contenu: Buffer, remplace: number | null,
+) {
+  const idUtilisateur = exigerUtilisateur(auteur);
   const nom = nomPropre(m.nomFichier);
   const extension = extname(nom).slice(1).toLowerCase();
   const typeMime = TYPES_MIME[extension];
@@ -270,12 +314,12 @@ export async function deposer(
 }
 
 /**
- * Fichier produit par l'application (édition d'un état archivée, CNF-004 ; lot d'export comptable) : écrit sous editions/AAAA/MM et enregistré
- * comme document de l'entité donnée, avec son empreinte.
+ * Fichier produit par l'application (édition d'un état archivée, CNF-004 ; lot d'export comptable ; déclaration de soupçon) :
+ * écrit sous editions/AAAA/MM et enregistré comme document de l'entité donnée, avec son empreinte.
  */
 export async function archiverFichier(
   tx: sql.Transaction, auteur: Auteur, depot: Depot,
-  m: { typeEntite: 'ETAT' | 'EXPORT_COMPTABLE'; idEntite: number; nomFichier: string; dateDocument: string | null; reference: string | null },
+  m: { typeEntite: 'ETAT' | 'EXPORT_COMPTABLE' | 'DECLARATION_SOUPCON'; idEntite: number; nomFichier: string; dateDocument: string | null; reference: string | null },
   contenu: Buffer,
 ) {
   const idUtilisateur = exigerUtilisateur(auteur);

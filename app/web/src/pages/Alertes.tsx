@@ -25,8 +25,20 @@ export default function Alertes() {
   const [editionScenario, setEditionScenario] = useState<ScenarioLabFt | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
-  const familles = useMemo(() => [...new Set(regles.map((r) => r.famille))].sort(), [regles]);
-  const reglesFiltrees = famille ? regles.filter((r) => r.famille === famille) : regles;
+  const [etat, setEtat] = useState<'' | 'actives' | 'desactivees'>('');
+
+  const familles = useMemo(() => {
+    const parCode = new Map<string, { libelle: string; nombre: number }>();
+    for (const r of regles) {
+      const f = parCode.get(r.famille) ?? { libelle: r.familleLibelle, nombre: 0 };
+      parCode.set(r.famille, { ...f, nombre: f.nombre + 1 });
+    }
+    return [...parCode.entries()];
+  }, [regles]);
+  const desactivees = regles.filter((r) => !r.actif).length;
+  const reglesFiltrees = regles.filter(
+    (r) => (!famille || r.famille === famille) && (etat === '' || r.actif === (etat === 'actives')),
+  );
 
   const charger = useCallback(async () => {
     setErreur(null);
@@ -75,7 +87,7 @@ export default function Alertes() {
               <Bell /> Seuils client
             </button>
             <button className={`tab ${onglet === 'catalogue' ? 'on' : ''}`} onClick={() => setOnglet('catalogue')}>
-              <Shield /> Catalogue ALR ({regles.length || '…'})
+              <Shield /> Catalogue ALR ({regles.length ? regles.length - desactivees : '…'} actives)
             </button>
             <button className={`tab ${onglet === 'scenarios' ? 'on' : ''}`} onClick={() => setOnglet('scenarios')}>
               Scénarios LAB-FT
@@ -127,12 +139,20 @@ export default function Alertes() {
               <div className="field grow">
                 <label>Famille</label>
                 <select className="input" value={famille} onChange={(e) => setFamille(e.target.value)}>
-                  <option value="">Toutes</option>
-                  {familles.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
+                  <option value="">Toutes ({regles.length})</option>
+                  {familles.map(([code, f]) => (
+                    <option key={code} value={code}>
+                      {f.libelle} ({f.nombre})
                     </option>
                   ))}
+                </select>
+              </div>
+              <div className="field">
+                <label>État</label>
+                <select className="input" value={etat} onChange={(e) => setEtat(e.target.value as typeof etat)}>
+                  <option value="">Toutes</option>
+                  <option value="actives">Actives</option>
+                  <option value="desactivees">Désactivées ({desactivees})</option>
                 </select>
               </div>
             </div>
@@ -151,11 +171,13 @@ export default function Alertes() {
                 </thead>
                 <tbody>
                   {reglesFiltrees.map((r) => (
-                    <tr key={r.id}>
+                    <tr key={r.id} className={r.actif ? undefined : 'regle-desactivee'}>
                       <td className="mono xs">{r.code}</td>
                       <td>
-                        <div className="bold">{r.libelle}</div>
-                        <div className="xs faint">{r.famille}</div>
+                        <div className="bold">
+                          {r.libelle} {!r.actif && <span className="badge b-grey">Désactivée</span>}
+                        </div>
+                        <div className="xs faint">{r.familleLibelle}</div>
                       </td>
                       <td>
                         {r.bloquant ? <span className="badge b-red">Bloquant</span> : <span className="badge">{r.nature}</span>}

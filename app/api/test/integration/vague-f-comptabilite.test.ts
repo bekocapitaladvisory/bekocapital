@@ -155,7 +155,9 @@ describe.skipIf(!baseDisponible)('Vague F — module comptable (EXF-250, EXF-251
 
       const utilise = await requete(tx).query(`
         SELECT TOP 1 CAST(o.id_type_operation AS INT) AS id, CONVERT(CHAR(10), e.date_ecriture, 23) AS d
-        FROM compta.ecriture_entete e JOIN tenue.operation o ON o.id = e.id_operation ORDER BY e.date_ecriture DESC`);
+        FROM compta.ecriture_entete e JOIN tenue.operation o ON o.id = e.id_operation
+        JOIN referentiel.type_operation t ON t.id = o.id_type_operation AND t.genere_ecriture = 1
+        ORDER BY e.date_ecriture DESC`);
       if (utilise.recordset.length) {
         const x = utilise.recordset[0] as { id: number; d: string };
         expect(await code(compta.enregistrerVersionSchema(tx, a!, { ...version(x.d), idTypeOperation: x.id }))).toBe('SCHEMA_DEJA_UTILISE');

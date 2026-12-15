@@ -8,7 +8,7 @@ import { clore, notifier } from '../noyau/notifications.js';
 import { prochainNumero } from '../noyau/numerotation.js';
 import { contient } from '../noyau/recherche.js';
 import { decouper, jour } from '../portefeuille/lecture.js';
-import { echeancesObligations, prix } from '../portefeuille/sdb.js';
+import { COLONNES_PRIX, DERNIERS_PRIX, echeancesObligations, prix } from '../portefeuille/sdb.js';
 import { nominalAmorti, type Obligation } from '../portefeuille/valorisation.js';
 import { avecLecteur, compteVisible, type Lecteur } from '../portefeuille/visibilite.js';
 import { auditer } from '../securite/depot.js';
@@ -100,19 +100,17 @@ async function prixDuJour(ex: Executant, d: string) {
     SELECT CAST(ti.id AS INT) AS idTitre, ti.type_titre AS typeTitre, ti.est_cote AS estCote, ti.valeur_nominale AS valeurNominale,
            ti.cours_souscription AS coursSouscription, ob.mode_amortissement AS modeAmortissement, ob.type_marche AS typeMarche,
            ob.periodicite, ob.taux_net AS tauxNet, ob.taux_ircm AS tauxIrcm, ${jour('ob.date_jouissance', 'dateJouissance')},
-           dc.cours_cloture AS dernierCours,
+           ${COLONNES_PRIX},
            CASE WHEN ti.date_fin < @d OR ob.date_echeance < @d OR ob.echue = 1 THEN 1 ELSE 0 END AS echu
     FROM (SELECT DISTINCT id_titre FROM pos) p
     JOIN referentiel.titre ti ON ti.id = p.id_titre
     LEFT JOIN referentiel.titre_obligataire ob ON ob.id_titre = ti.id
-    OUTER APPLY (SELECT TOP (1) co.cours_cloture FROM referentiel.cours_titre co JOIN tenue.seance s ON s.id = co.id_seance
-                 WHERE co.id_titre = ti.id AND co.valide = 1 AND co.cours_cloture > 0 AND s.date_seance <= @d
-                   AND (ti.date_cotation IS NULL OR s.date_seance >= ti.date_cotation)
-                 ORDER BY s.date_seance DESC) dc`);
+    ${DERNIERS_PRIX('@d')}`);
   const titres = r.recordset as {
     idTitre: number; typeTitre: string; estCote: boolean; valeurNominale: number | null; coursSouscription: number | null;
     modeAmortissement: string | null; typeMarche: string | null; periodicite: string | null; tauxNet: number | null;
     tauxIrcm: number | null; dateJouissance: string | null; dernierCours: number | null; echu: number;
+    dateCours: string | null; prixTheorique: number | null; dateTheorique: string | null;
   }[];
   const echeances = await echeancesObligations(ex, titres.filter((t) => t.typeTitre === 'OBL').map((t) => t.idTitre));
   const prixParTitre: { t: number; c: number }[] = [];
@@ -125,6 +123,7 @@ async function prixDuJour(ex: Executant, d: string) {
     const { cours } = prix({
       typeTitre: t.typeTitre, estCote: t.estCote, valeurNominale, dernierCours: t.dernierCours == null ? null : Number(t.dernierCours),
       coursSouscription: t.coursSouscription == null ? null : Number(t.coursSouscription),
+      dateCours: t.dateCours, prixTheorique: t.prixTheorique == null ? null : Number(t.prixTheorique), dateTheorique: t.dateTheorique,
     }, nominal ?? 0);
     if (cours > 0) prixParTitre.push({ t: t.idTitre, c: cours });
   }

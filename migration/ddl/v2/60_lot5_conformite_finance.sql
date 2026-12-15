@@ -27,10 +27,15 @@ CREATE TABLE compta.affectation_comptable (
   cree_par NVARCHAR(128) NULL,
   modifie_le DATETIME2(3) NULL,
   modifie_par NVARCHAR(128) NULL,
+  -- Composante du schéma dont le compte est remplacé (Q-96) ; NULL pour BANQUE (trésorerie). Ajoutée par
+  -- migration/etl/80_affectations_comptables_beko.sql.
+  composante NVARCHAR(32) NULL,
   CONSTRAINT PK_affectation_comptable PRIMARY KEY CLUSTERED (id),
-  CONSTRAINT UQ_affectation_comptable UNIQUE (axe, valeur_axe, resident, date_debut),
+  CONSTRAINT UQ_affectation_comptable UNIQUE (axe, valeur_axe, resident, composante, date_debut),
   CONSTRAINT FK_affectation_comptable_compte FOREIGN KEY (id_compte_general) REFERENCES compta.compte_general (id),
   CONSTRAINT CK_affectation_comptable_axe CHECK (axe IN (N'TYPE_PERSONNE', N'TYPE_TITRE', N'CATEGORIE_TITRE', N'SOCIETE', N'BANQUE')),
+  CONSTRAINT CK_affectation_comptable_composante CHECK ((axe = N'BANQUE' AND composante IS NULL)
+    OR (axe <> N'BANQUE' AND composante IN (N'PRINCIPAL', N'COMMISSION', N'COMMISSION_MARCHE', N'TVA', N'IRCM', N'CHARGE', N'MARGE', N'REVENU'))),
   CONSTRAINT CK_affectation_comptable_dates CHECK (date_fin IS NULL OR date_fin >= date_debut)
 );
 GO

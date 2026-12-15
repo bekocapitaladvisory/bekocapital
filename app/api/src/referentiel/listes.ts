@@ -27,7 +27,7 @@ export const THEMES: { theme: string; domaines: string[] }[] = [
   {
     theme: 'Titres et sociétés',
     domaines: ['TYPE_TITRE', 'CATEGORIE_TITRE', 'MODE_AMORTISSEMENT', 'PERIODICITE', 'TYPE_FONDS', 'TYPE_SOCIETE',
-      'MODE_DETENTION', 'NIVEAU_SEGREGATION'],
+      'MODE_DETENTION', 'NIVEAU_SEGREGATION', 'TYPE_COURBE'],
   },
   { theme: 'Ordres et opérations', domaines: ['SENS_ORDRE', 'TYPE_ORDRE', 'VALIDITE_ORDRE', 'MODE_REGLEMENT', 'TYPE_TRANSFERT'] },
   { theme: 'Comptabilité', domaines: ['CATEGORIE_COMPTABLE_TITRE', 'NATURE_COMPTE_GENERAL'] },

@@ -8,7 +8,7 @@ import * as mvt from '../../src/tenue/mouvementsEspeces.js';
 import { baseDisponible, dansTransactionAnnulee, fermerPool } from './base.js';
 import { code, lecteurDe, porteurs, saisie } from './operations.js';
 
-/** Compte en XAF d'une personne physique, sans mesure LAB-FT, qui n'est pas son seul compte ouvert. */
+/** Compte en XAF d'une personne physique, sans mesure LAB-FT ni marque (sensible, personnel), seul compte du client. */
 async function compteClient(tx: sql.Transaction, sauf: number[] = []) {
   const r = await requete(tx).input('sauf', sql.NVarChar(sql.MAX), JSON.stringify(sauf)).query(`
     SELECT TOP (1) CAST(ct.id AS INT) AS idCompteTitre, CAST(ct.id_client AS INT) AS idClient, CAST(cl.id_tiers AS INT) AS idTiers,
@@ -18,6 +18,7 @@ async function compteClient(tx: sql.Transaction, sauf: number[] = []) {
     JOIN referentiel.tiers t ON t.id = cl.id_tiers AND t.type_tiers = N'PP'
     JOIN tenue.compte_especes ce ON ce.id_compte_titre = ct.id AND ce.code_devise = N'XAF' AND ce.statut = N'OPERATIONNEL'
     WHERE ct.statut = N'OPERATIONNEL' AND ct.id_client NOT IN (SELECT CAST(value AS BIGINT) FROM OPENJSON(@sauf))
+      AND ISNULL(ct.compte_sensible, 0) = 0 AND ISNULL(ct.compte_personnel, 0) = 0
       AND NOT EXISTS (SELECT 1 FROM referentiel.client_kyc k WHERE k.id_client = ct.id_client AND (k.ppe = 1 OR k.proche_ppe = 1))
       AND (SELECT COUNT(*) FROM tenue.compte_titre c3 WHERE c3.id_client = ct.id_client) = 1
       AND LEN(t.nom_ou_raison_sociale) - LEN(REPLACE(t.nom_ou_raison_sociale, N' ', N'')) >= 1
@@ -144,6 +145,9 @@ describe.skipIf(!baseDisponible)('vague F — LAB-FT : surveillance, interdictio
       await listes.ajouterElement(tx, conf!, { type: 'PAYS', idPays, valeur: null, cause: 'Liste grise du GAFI (essai)', dateDebut: '2026-11-01', dateFin: null });
       expect(await code(listes.ajouterElement(tx, conf!, { type: 'PAYS', idPays, valeur: null, cause: 'En double', dateDebut: '2026-11-10', dateFin: null })))
         .toBe('DEJA_A_RISQUE');
+      const [cm] = (await listes.listerElements(tx, true)).filter((e) => e.idPays === idPays);
+      expect(cm!.clients).toBeGreaterThanOrEqual(1);
+      expect((await listes.clientsDeLElement(tx, l, cm!.id)).map((c) => c.id)).toContain(a.idClient);
       const op2 = await mvt.saisirMouvement(tx, bo!, lecteurDe(bo!), saisie(a.idCompteTitre, 'APL', 20_000), null);
       await validerTout(tx, op2.id, valideurs);
       expect(await typesAlertes(tx, a.idClient)).toEqual(['OPERATION_CLIENT_SURVEILLE', 'JURIDICTION_RISQUE']);
@@ -184,6 +188,13 @@ describe.skipIf(!baseDisponible)('vague F — LAB-FT : surveillance, interdictio
       });
       expect((await surveillance.mesuresDuClient(tx, b.idClient)).correspondancesAExaminer).toBe(0);
 
+      // Liste créée vide : le premier fichier la remplit, quelle que soit sa date, sans nouvelle version.
+      const { id: idInterne } = await listes.creerListe(tx, conf!, { code: 'ESSAI_INT', libelle: 'Interne (essai)', type: 'INTERNE', source: null, dateVersion: '2026-11-10' });
+      const premier = await listes.importerVersion(tx, conf!, idInterne, { dateVersion: '2026-11-05', contenu: 'type;nom\nPM;SOCIETE FICTIVE ESSAI\n', nomFichier: 'interne.csv' });
+      expect(premier).toMatchObject({ id: idInterne, inscrits: 1 });
+      expect((await listes.listerListes(tx)).filter((x) => x.code === 'ESSAI_INT').map((x) => [x.dateVersion, x.actif, x.inscrits]))
+        .toEqual([['2026-11-05', true, 1]]);
+
       // Liste de PPE : écartée (homonyme), la personne n'est plus signalée, même dans la version suivante de la liste.
       const { id: idPpe } = await listes.creerListe(tx, conf!, { code: 'ESSAI_PPE', libelle: 'PPE (essai)', type: 'PPE', source: null, dateVersion: '2026-11-01' });
       await listes.ajouterEntree(tx, conf!, idPpe, entree(commeUneListe(b.nom)));
@@ -220,7 +231,7 @@ describe.skipIf(!baseDisponible)('vague F — LAB-FT : surveillance, interdictio
       const d = await compteClient(tx, [a.idClient, b.idClient, c.idClient]);
       expect(await filtrage.filtrerEntreeEnRelation(tx, bo!, d.idClient)).toMatchObject({ clients: 1, signales: 0 });
       const traces = await requete(tx).input('t', sql.BigInt, d.idTiers).query(`
-        SELECT declencheur, resultat, effectue_par AS par FROM conformite.filtrage WHERE id_tiers = @t`);
+        SELECT declencheur, resultat, effectue_par AS par FROM conformite.filtrage WHERE id_tiers = @t AND declencheur = N'ENTREE_RELATION'`);
       expect(traces.recordset).toEqual([{ declencheur: 'ENTREE_RELATION', resultat: 'AUCUNE_CORRESPONDANCE', par: null }]);
     }));
 });

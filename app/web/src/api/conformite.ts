@@ -1,4 +1,4 @@
-import { appel, avecParametres, type Page } from './client';
+import { appel, avecParametres, ErreurApi, EVENEMENT_ECRITURE, telecharger, type Page } from './client';
 
 export const STATUTS_ALERTE = ['NOUVELLE', 'AFFECTEE', 'EN_ANALYSE', 'CLASSEE', 'DECLAREE'] as const;
 export type StatutAlerte = (typeof STATUTS_ALERTE)[number];
@@ -43,9 +43,11 @@ export interface FicheAlerte {
   } | null;
   dossier: {
     id: number; action: 'AFFECTATION' | 'ANALYSE' | 'PIECE' | 'DECISION' | 'REOUVERTURE'; commentaire: string | null;
-    decision: DecisionAlerte | null; idDocument: number | null; le: string; login: string; nom: string;
+    decision: DecisionAlerte | null; idDocument: number | null; nomDocument: string | null; tailleDocument: number | null;
+    le: string; login: string; nom: string;
   }[];
   autresAlertes: { lignes: { id: number; date: string; typeLibelle: string; statut: StatutAlerte }[]; total: number };
+  declaration: { id: number; reference: string; statut: StatutDeclaration; dateDeclaration: string | null } | null;
 }
 
 export interface CompteursAlertes {
@@ -94,6 +96,78 @@ export const deciderAlerte = (id: number, decision: DecisionAlerte, motif: strin
   appel<{ statut: StatutAlerte }>(`/conformite/alertes/${id}/decider`, { methode: 'POST', corps: { decision, motif } });
 export const rouvrirAlerte = (id: number, motif: string) =>
   appel<{ statut: StatutAlerte }>(`/conformite/alertes/${id}/rouvrir`, { methode: 'POST', corps: { motif } });
+
+/** Le fichier part tel quel ; son nom et l'observation passent dans l'adresse. */
+async function envoyerPiece(chemin: string, fichier: File, observations: string | null) {
+  const reponse = await fetch(`/api${avecParametres(chemin, { nomFichier: fichier.name, observations: observations ?? undefined })}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: fichier,
+  });
+  const contenu = await reponse.json().catch(() => ({}));
+  if (!reponse.ok) throw new ErreurApi(reponse.status, contenu.code ?? 'ERREUR', contenu.message ?? 'Erreur inattendue.', contenu.details, contenu);
+  window.dispatchEvent(new Event(EVENEMENT_ECRITURE));
+  return contenu as { id: number; nom: string };
+}
+
+export const verserPieceAlerte = (id: number, fichier: File, observations: string | null) =>
+  envoyerPiece(`/conformite/alertes/${id}/pieces`, fichier, observations);
+/** Pièces des alertes et des déclarations : servies par la conformité seule. */
+export const telechargerPieceConformite = (idDocument: number) => telecharger(`/conformite/documents/${idDocument}/fichier`);
+export const urlPieceConformite = (idDocument: number) => `/api/conformite/documents/${idDocument}/fichier?apercu=1`;
+
+// Déclarations de soupçon (ANIF) -----------------------------------------------------------------------------
+
+export const STATUTS_DECLARATION = ['BROUILLON', 'TRANSMISE', 'ANNULEE'] as const;
+export type StatutDeclaration = (typeof STATUTS_DECLARATION)[number];
+export const EXPOSE_MIN = 50;
+
+export interface DeclarationSoupcon {
+  id: number;
+  reference: string;
+  statut: StatutDeclaration;
+  autorite: string;
+  dateDeclaration: string | null;
+  idAlerte: number | null;
+  typeAlerte: string | null;
+  creeLe: string;
+  creePar: string | null;
+  declarePar: string | null;
+  idDocument: number | null;
+  idClient: number;
+  codeClient: string;
+  nomClient: string;
+}
+
+export interface FicheDeclaration {
+  declaration: DeclarationSoupcon & { expose: string | null; typePersonne: 'PP' | 'PM'; loginDeclarePar: string | null };
+  identite: {
+    dateNaissance: string | null; lieuNaissance: string | null; nationalite: string | null; raisonSociale: string | null; rccm: string | null;
+    profession: string | null; fonction: string | null; ppe: boolean; procheP: boolean; fonctionPpe: string | null;
+    piece: string | null; adresse: string | null; comptes: string | null;
+  };
+  operations: {
+    numero: string; type: string; date: string; montant: number | null; devise: string | null; compte: string | null;
+    libelle: string | null; modeReglement: string | null; origineFonds: string | null;
+  }[];
+  autresAlertes: { id: number; date: string; type: string; statut: string }[];
+  pieces: { id: number; nom: string; taille: number; observations: string | null; deposeLe: string; deposePar: string | null }[];
+}
+
+export const compteursDeclarations = () => appel<Record<StatutDeclaration, number>>('/conformite/declarations/compteurs');
+export const listerDeclarations = (f: { page: number; statut?: StatutDeclaration; recherche?: string }) =>
+  appel<Page<DeclarationSoupcon>>(avecParametres('/conformite/declarations', { page: f.page, statut: f.statut, recherche: f.recherche }));
+export const ficheDeclaration = (id: number) => appel<FicheDeclaration>(`/conformite/declarations/${id}`);
+export const urlFicheDeclaration = (id: number) => `/api/conformite/declarations/${id}/fiche`;
+export const redigerDeclaration = (id: number, expose: string) =>
+  appel<{ id: number }>(`/conformite/declarations/${id}`, { methode: 'PUT', corps: { expose } });
+export const transmettreDeclaration = (id: number, dateDeclaration: string) =>
+  appel<{ id: number }>(`/conformite/declarations/${id}/transmettre`, { methode: 'POST', corps: { dateDeclaration } });
+export const annulerDeclaration = (id: number, motif: string) =>
+  appel<{ id: number }>(`/conformite/declarations/${id}/annuler`, { methode: 'POST', corps: { motif } });
+export const verserPieceDeclaration = (id: number, fichier: File, observations: string | null) =>
+  envoyerPiece(`/conformite/declarations/${id}/pieces`, fichier, observations);
 export const classerAlertes = (ids: number[], motif: string) =>
   appel<{ classees: number }>('/conformite/alertes/classer', { methode: 'POST', corps: { ids, motif } });
 
@@ -141,6 +215,29 @@ export const listerSurveillances = (f: FiltreMesures, page: number) => appel<Pag
 export const listerInterdictions = (f: FiltreMesures, page: number) => appel<Page<Interdiction>>(avecParametres('/conformite/interdictions', mesures(f, page)));
 export const placerSousSurveillance = (s: SaisieMesure) => appel<{ id: number }>('/conformite/surveillances', { methode: 'POST', corps: s });
 export const interdireClient = (s: SaisieMesure & { types: string[] }) => appel<{ ids: number[] }>('/conformite/interdictions', { methode: 'POST', corps: s });
+export interface Initie {
+  id: number;
+  idClient: number | null;
+  codeClient: string;
+  nomClient: string;
+  idTitre: number;
+  codeTitre: string;
+  titre: string;
+  fonction: string | null;
+  dateDebut: string;
+  dateFin: string | null;
+  enVigueur: boolean;
+  creeLe: string;
+  creePar: string | null;
+}
+export const listerInities = (enCours: boolean, recherche?: string) =>
+  appel<Initie[]>(avecParametres('/conformite/inities', { enCours: enCours ? '1' : '0', recherche }));
+export const titresInities = (recherche: string) =>
+  appel<{ id: number; code: string; libelle: string }[]>(avecParametres('/conformite/inities/titres', { recherche: recherche || undefined }));
+export const inscrireInitie = (s: { idClient: number; idTitre: number; fonction: string | null; dateDebut: string; dateFin: string | null }) =>
+  appel<{ id: number }>('/conformite/inities', { methode: 'POST', corps: s });
+export const terminerInitie = (id: number, dateFin: string, motif: string) =>
+  appel<{ id: number }>(`/conformite/inities/${id}/terminer`, { methode: 'POST', corps: { dateFin, motif } });
 export const leverMesure = (mesure: 'surveillances' | 'interdictions', id: number, motif: string) =>
   appel<{ id: number; retiree: boolean; dateFin: string | null }>(`/conformite/${mesure}/${id}/lever`, { methode: 'POST', corps: { motif } });
 
@@ -192,6 +289,7 @@ export interface ElementRisque {
   dateDebut: string;
   dateFin: string | null;
   enVigueur: boolean;
+  clients: number;
 }
 export interface OptionsElements {
   pays: { id: number; libelle: string; code: string | null; gafi: boolean | null }[];
@@ -258,6 +356,8 @@ export const radierInscrit = (id: number, date: string, motif: string) =>
 
 export const listerElementsRisque = (enCours: boolean) =>
   appel<ElementRisque[]>(avecParametres('/conformite/elements-risque', { enCours: enCours ? 1 : 0 }));
+export const clientsElementRisque = (id: number) =>
+  appel<{ id: number; code: string; numero: string; nom: string }[]>(`/conformite/elements-risque/${id}/clients`);
 export const optionsElementsRisque = () => appel<OptionsElements>('/conformite/elements-risque/options');
 export const ajouterElementRisque = (s: { type: TypeElement; idPays: number | null; valeur: string | null; cause: string; dateDebut: string; dateFin: string | null }) =>
   appel<{ id: number }>('/conformite/elements-risque', { methode: 'POST', corps: s });
@@ -271,3 +371,78 @@ export const deciderCorrespondance = (id: number, decision: DecisionCorrespondan
     `/conformite/correspondances/${id}/decider`, { methode: 'POST', corps: { decision, commentaire } });
 export const listerFiltrages = (page: number) => appel<Page<Filtrage>>(avecParametres('/conformite/filtrages', { page }));
 export const filtrerTousLesClients = () => appel<BilanFiltrage & { alertes: number[] }>('/conformite/filtrages', { methode: 'POST', corps: {} });
+
+export const HISTORIQUES = ['MOINS_VALUES', 'VENTES_RAPIDES', 'ACHATS', 'ESPECES', 'CUMULS'] as const;
+export type Historique = (typeof HISTORIQUES)[number];
+
+export interface FiltreHistorique {
+  du?: string;
+  au?: string;
+  recherche?: string;
+  montant?: number;
+  delai?: number;
+  sens?: 'APPORT' | 'RETRAIT';
+}
+
+interface LigneOperation {
+  id: number;
+  numero: string;
+  date: string;
+  type: string;
+  typeLibelle: string;
+  idClient: number;
+  codeClient: string;
+  nomClient: string;
+  idCompte: number;
+  compte: string;
+  devise: string;
+  montantBrut: number | null;
+  montantNet: number | null;
+}
+
+export interface LigneTitres extends LigneOperation {
+  idTitre: number;
+  codeTitre: string;
+  titre: string;
+  quantite: number;
+  prix: number | null;
+  /** Ventes en moins-value. */
+  cmp?: number;
+  cmpEstime?: boolean;
+  resultat?: number;
+  /** Ventes rapides. */
+  idEntree?: number;
+  operationEntree?: string;
+  dateEntree?: string;
+  natureEntree?: string;
+  quantiteEntree?: number;
+  jours?: number;
+}
+
+export interface LigneEspeces extends LigneOperation {
+  sens: 'APPORT' | 'RETRAIT';
+  libelle: string | null;
+}
+
+export interface CumulEspeces {
+  id: number;
+  idClient: number;
+  codeClient: string;
+  nomClient: string;
+  devise: string;
+  nombreApports: number;
+  apports: number;
+  nombreRetraits: number;
+  retraits: number;
+  premiere: string;
+  derniere: string;
+}
+
+export type LigneHistorique = LigneTitres | LigneEspeces | CumulEspeces;
+
+export const parametresHistoriques = () =>
+  appel<{ du: string; au: string; seuil: number | null; delai: number }>('/conformite/historiques/parametres');
+export const listerHistorique = (h: Historique, f: FiltreHistorique, page: number) =>
+  appel<Page<LigneHistorique> & { du: string; au: string }>(avecParametres(`/conformite/historiques/${h}`, { ...f, page }));
+export const exporterHistorique = (h: Historique, f: FiltreHistorique) =>
+  telecharger(avecParametres(`/conformite/historiques/${h}/export`, { ...f }));

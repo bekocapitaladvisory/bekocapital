@@ -1,0 +1,39 @@
+/* Référentiel › Pricing et courbe des taux */
+
+.pricing-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 20px;
+  align-items: start;
+}
+.pricing-panneau {
+  gap: 10px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line, #eceff3);
+}
+.pricing-parametres {
+  grid-template-columns: 1fr auto;
+  font-size: 12px;
+}
+.pricing-parametres dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pricing-points {
+  max-height: 520px;
+  overflow: auto;
+}
+.pricing-points thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+@media (max-width: 1180px) {
+  .pricing-grille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pricing-panneau {
+    padding-left: 0;
+    border-left: 0;
+  }
+}

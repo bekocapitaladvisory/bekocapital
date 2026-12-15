@@ -1,4 +1,4 @@
-import { AlertTriangle, Ban, CheckCircle, FileUp, Pencil, Plus, Power, RefreshCw, Search, ShieldCheck, XCircle } from 'lucide-react';
+import { AlertTriangle, Ban, CheckCircle, Download, FileUp, Pencil, Plus, Power, RefreshCw, Search, ShieldCheck, XCircle } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { messageErreur, type Page } from '../../api';
@@ -7,6 +7,14 @@ import {
   TYPES_LISTE,
   ajouterElementRisque,
   ajouterInscrit,
+  chercherClientsConformite,
+  clientsElementRisque,
+  inscrireInitie,
+  listerInities,
+  terminerInitie,
+  titresInities,
+  type ClientChoisi,
+  type Initie,
   compteursVigilance,
   creerListe,
   deciderCorrespondance,
@@ -35,9 +43,10 @@ import {
   type TypeElement,
   type TypeListe,
 } from '../../api/conformite';
+import { ChoixRecherche } from '../../components/Choix';
 import Pagination from '../../components/Pagination';
 import { useFiltresUrl } from '../../components/useFiltresUrl';
-import { dateHeure, jour, nombre } from '../../format';
+import { aujourdhui, dateHeure, jour, nombre } from '../../format';
 import { useSession } from '../../session';
 
 const MOTIF_MIN = 10;
@@ -66,6 +75,7 @@ const ONGLETS = [
   { code: 'decidees', libelle: 'Correspondances décidées' },
   { code: 'listes', libelle: 'Listes' },
   { code: 'risques', libelle: 'Pays et fonctions à risque' },
+  { code: 'inities', libelle: 'Registre des initiés' },
   { code: 'historique', libelle: 'Historique des filtrages' },
 ];
 
@@ -143,7 +153,12 @@ export default function ListesFiltrage() {
         <Correspondances key={`${onglet}-${version}`} enAttente={onglet === ''} traiter={traiter} page={page} lire={lire} modifier={modifier} fait={fait} />
       )}
       {onglet === 'listes' && <Listes key={version} gerer={gerer} fait={fait} echec={echec} />}
-      {onglet === 'risques' && <ElementsRisque key={version} gerer={gerer} fait={fait} echec={echec} />}
+      {onglet === 'risques' && (
+        <ElementsRisque key={version} gerer={gerer} fait={fait} echec={echec} jourDeReference={compteurs?.jourDeReference ?? null} />
+      )}
+      {onglet === 'inities' && (
+        <RegistreInities key={version} gerer={gerer} fait={fait} echec={echec} jourDeReference={compteurs?.jourDeReference ?? null} />
+      )}
       {onglet === 'historique' && <Historique key={version} page={page} modifier={modifier} />}
     </div>
   );
@@ -325,8 +340,18 @@ function Listes(props: { gerer: boolean; fait: (message: string) => void; echec:
     <div className="stack">
       <div className="card">
         <div className="card-head row-between">
-          <h3>Listes et versions</h3>
-          {props.gerer && <button type="button" className="btn sm primary" onClick={() => setCreation(true)}><Plus /> Nouvelle liste</button>}
+          <div>
+            <h3>Listes et versions</h3>
+            <div className="xs muted">
+              Une liste se charge par fichier CSV (« Importer », puis « Nouvelle version » à chaque mise à jour) ou s’alimente inscrit par inscrit.
+            </div>
+          </div>
+          {props.gerer && (
+            <div className="row" style={{ gap: 8 }}>
+              <button type="button" className="btn sm" onClick={telechargerModele}><Download /> Modèle CSV</button>
+              <button type="button" className="btn sm primary" onClick={() => setCreation(true)}><Plus /> Nouvelle liste ou import</button>
+            </div>
+          )}
         </div>
         <div className="table-wrap">
           <table className="tbl dense">
@@ -346,7 +371,7 @@ function Listes(props: { gerer: boolean; fait: (message: string) => void; echec:
                     <td className="num" onClick={(e) => e.stopPropagation()}>
                       <div className="row actions">
                         <button type="button" className="btn sm" onClick={() => setEdition(l)}><Pencil /> Modifier</button>
-                        {l.actif && <button type="button" className="btn sm" onClick={() => setImport(l)}><FileUp /> Nouvelle version</button>}
+                        {l.actif && <button type="button" className="btn sm" onClick={() => setImport(l)}><FileUp /> {l.lignes ? 'Nouvelle version' : 'Importer'}</button>}
                         <button type="button" className="btn sm" onClick={() => basculer(l)}><Power /> {l.actif ? 'Désactiver' : 'Réactiver'}</button>
                       </div>
                     </td>
@@ -354,14 +379,21 @@ function Listes(props: { gerer: boolean; fait: (message: string) => void; echec:
                 </tr>
               ))}
               {listes && listes.length === 0 && (
-                <tr><td colSpan={7} className="vide-cell muted">Aucune liste : créez la liste de sanctions, celle des PPE ou la liste interne.</td></tr>
+                <tr>
+                  <td colSpan={7} className="vide-cell muted">
+                    Aucune liste. Créez la liste de sanctions, celle des PPE ou la liste interne, en joignant son fichier CSV
+                    {props.gerer && <> : <button type="button" className="lien-conformite" onClick={() => setCreation(true)}>nouvelle liste ou import</button></>}.
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {active && <Inscrits key={active.id} liste={active} gerer={props.gerer && active.actif} fait={props.fait} echec={props.echec} />}
+      {active && (
+        <Inscrits key={active.id} liste={active} gerer={props.gerer && active.actif} fait={props.fait} echec={props.echec} importer={() => setImport(active)} />
+      )}
 
       {creation && <CreationListe fermer={() => setCreation(false)} fait={(m) => { setCreation(false); props.fait(m); }} />}
       {import_ && <ImportListe liste={import_} fermer={() => setImport(null)} fait={(m) => { setImport(null); props.fait(m); }} />}
@@ -370,7 +402,7 @@ function Listes(props: { gerer: boolean; fait: (message: string) => void; echec:
   );
 }
 
-function Inscrits(props: { liste: ListeLabFt; gerer: boolean; fait: (message: string) => void; echec: (e: unknown) => void }) {
+function Inscrits(props: { liste: ListeLabFt; gerer: boolean; fait: (message: string) => void; echec: (e: unknown) => void; importer: () => void }) {
   const [page, setPage] = useState(1);
   const [recherche, setRecherche] = useState('');
   const [saisie, setSaisie] = useState('');
@@ -390,7 +422,12 @@ function Inscrits(props: { liste: ListeLabFt; gerer: boolean; fait: (message: st
           <h3>Inscrits · {props.liste.libelle}</h3>
           <div className="xs muted">Version du {jour(props.liste.dateVersion)}{props.liste.actif ? '' : ' (inactive : consultation seule)'}</div>
         </div>
-        {props.gerer && <button type="button" className="btn sm" onClick={() => setAjout(true)}><Plus /> Inscrire</button>}
+        {props.gerer && (
+          <div className="row" style={{ gap: 8 }}>
+            <button type="button" className="btn sm" onClick={props.importer}><FileUp /> {props.liste.lignes ? 'Nouvelle version (CSV)' : 'Importer (CSV)'}</button>
+            <button type="button" className="btn sm" onClick={() => setAjout(true)}><Plus /> Inscrire</button>
+          </div>
+        )}
       </div>
       <form className="card-head filtres-liste conformite-filtres" onSubmit={(e) => { e.preventDefault(); setPage(1); setRecherche(saisie.trim()); }}>
         <div className="search grow">
@@ -434,7 +471,9 @@ function Inscrits(props: { liste: ListeLabFt; gerer: boolean; fait: (message: st
                 )}
               </tr>
             ))}
-            {liste && liste.lignes.length === 0 && <tr><td colSpan={8} className="vide-cell muted">Aucun inscrit.</td></tr>}
+            {liste && liste.lignes.length === 0 && (
+              <tr><td colSpan={8} className="vide-cell muted">Aucun inscrit{props.gerer ? ' : importez le fichier de la liste ou inscrivez les personnes une à une' : ''}.</td></tr>
+            )}
           </tbody>
         </table>
       </div>
@@ -489,22 +528,70 @@ function useEnvoi() {
   return { erreur, occupe, envoyer };
 }
 
-const aujourdHui = () => new Date().toISOString().slice(0, 10);
+const ENTETE_CSV = 'type;nom;autres_noms;dates_naissance;lieu_naissance;pays;type_piece;numero_piece;profession;reference;date_inscription;commentaire';
+const EXEMPLE_CSV = 'PP;NOM Prénom;Autre graphie;1960;Ville;CM;PASSEPORT;A1234567;Ministre;QDi.001;01/11/2026;';
+
+const telechargerModele = () => {
+  const url = URL.createObjectURL(new Blob([`\uFEFF${ENTETE_CSV}\r\n${EXEMPLE_CSV}\r\n`], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'modele_liste_labft.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+type FichierCsv = { nom: string; contenu: string };
+
+/** Choix du fichier d'une liste, avec son format et un modèle à télécharger. */
+function ChoixFichierListe(props: { fichier: FichierCsv | null; changer: (f: FichierCsv | null) => void; facultatif?: boolean }) {
+  return (
+    <>
+      <label className={`depot-fichier ${props.fichier ? 'choisi' : ''}`}>
+        <input type="file" accept=".csv,.txt,text/csv" onChange={async (e) => {
+          const f = e.target.files?.[0];
+          props.changer(f ? { nom: f.name, contenu: await f.text() } : null);
+        }} />
+        <FileUp />
+        {props.fichier
+          ? <span><strong>{props.fichier.nom}</strong><span className="small muted"> · {nombre(props.fichier.contenu.split(/\r?\n/).filter((l) => l.trim()).length - 1)} inscrit(s) · cliquer pour changer</span></span>
+          : <span><strong>Choisir le fichier CSV</strong>{props.facultatif && <span className="small muted"> (facultatif : vous pourrez aussi importer ou inscrire plus tard)</span>}</span>}
+      </label>
+      <div className="format-fichier">
+        <div className="row-between">
+          <div className="small muted">
+            CSV séparé par « ; » ou « , », avec en-tête. Colonnes obligatoires : <span className="mono">type</span> (PP ou PM) et <span className="mono">nom</span>.
+            Pays en code ISO à deux ou trois lettres, dates JJ/MM/AAAA ou AAAA-MM-JJ. Une seule ligne illisible fait refuser le fichier.
+          </div>
+          <button type="button" className="btn sm" onClick={telechargerModele}><Download /> Modèle</button>
+        </div>
+        <pre className="exemple-fichier">{`${ENTETE_CSV}\n${EXEMPLE_CSV}`}</pre>
+      </div>
+    </>
+  );
+}
 
 function CreationListe(props: { fermer: () => void; fait: (message: string) => void }) {
   const [code, setCode] = useState('');
   const [libelle, setLibelle] = useState('');
   const [type, setType] = useState<TypeListe>('SANCTION');
   const [source, setSource] = useState('');
-  const [dateVersion, setDateVersion] = useState(aujourdHui());
+  const [dateVersion, setDateVersion] = useState(aujourdhui());
+  const [fichier, setFichier] = useState<FichierCsv | null>(null);
+  const [idCree, setIdCree] = useState<number | null>(null);
   const { erreur, occupe, envoyer } = useEnvoi();
+  const codeListe = code.trim().toUpperCase();
   return (
-    <Fenetre titre="Nouvelle liste" description="Créez la liste, puis inscrivez les personnes une à une ou importez la liste complète en nouvelle version."
-      erreur={erreur} occupe={occupe} action="Créer" fermer={props.fermer}
+    <Fenetre titre="Nouvelle liste" large erreur={erreur} occupe={occupe} fermer={props.fermer}
+      action={occupe ? 'Création et filtrage…' : fichier ? 'Créer et importer' : 'Créer'}
+      description="Joignez le fichier de la liste complète, ou créez la liste vide pour y inscrire les personnes une à une. Tous les clients sont rapprochés des inscrits."
       pret={/^[A-Za-z0-9_-]{2,32}$/.test(code.trim()) && libelle.trim().length >= 2 && Boolean(dateVersion)}
       valider={() => envoyer(async () => {
-        await creerListe({ code: code.trim(), libelle: libelle.trim(), type, source: source.trim() || null, dateVersion });
-        props.fait(`Liste ${code.trim().toUpperCase()} créée.`);
+        // Liste déjà créée si l'import a échoué : on ne réessaie que l'import.
+        const id = idCree ?? (await creerListe({ code: code.trim(), libelle: libelle.trim(), type, source: source.trim() || null, dateVersion })).id;
+        setIdCree(id);
+        if (!fichier) return props.fait(`Liste ${codeListe} créée.`);
+        const r = await importerVersionListe(id, { dateVersion, contenu: fichier.contenu, nomFichier: fichier.nom });
+        props.fait(`Liste ${codeListe} créée avec ${nombre(r.inscrits)} inscrit(s). ${bilanTexte(r.filtrage)}`);
       })}>
       <div className="form-grid">
         <label className="field"><span className="small">Code</span><input className="input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="ONU, UE, PPE_CM…" maxLength={32} /></label>
@@ -519,6 +606,8 @@ function CreationListe(props: { fermer: () => void; fait: (message: string) => v
         <label className="field"><span className="small">Date de version</span><input className="input" type="date" value={dateVersion} onChange={(e) => setDateVersion(e.target.value)} /></label>
       </div>
       <div className="small muted">Une correspondance confirmée sur cette liste entraîne : {LISTES[type].mesure}.</div>
+      {idCree && <div className="banner warn small">La liste {codeListe} est créée ; corrigez le fichier et relancez l’import.</div>}
+      <ChoixFichierListe fichier={fichier} changer={setFichier} facultatif />
     </Fenetre>
   );
 }
@@ -541,42 +630,26 @@ function EditionListe(props: { liste: ListeLabFt; fermer: () => void; fait: (mes
 }
 
 function ImportListe(props: { liste: ListeLabFt; fermer: () => void; fait: (message: string) => void }) {
-  const [fichier, setFichier] = useState<{ nom: string; contenu: string } | null>(null);
-  const [dateVersion, setDateVersion] = useState(aujourdHui());
+  const vide = props.liste.lignes === 0;
+  const [fichier, setFichier] = useState<FichierCsv | null>(null);
+  const [dateVersion, setDateVersion] = useState(aujourdhui());
   const { erreur, occupe, envoyer } = useEnvoi();
   return (
-    <Fenetre titre={`Nouvelle version · ${props.liste.code}`} large erreur={erreur} occupe={occupe} fermer={props.fermer}
+    <Fenetre titre={`${vide ? 'Importer' : 'Nouvelle version'} · ${props.liste.code}`} large erreur={erreur} occupe={occupe} fermer={props.fermer}
       action={occupe ? 'Import et filtrage…' : 'Importer'}
-      description="Le fichier contient la liste complète à la date de version : il remplace la version active, puis tous les clients y sont rapprochés. Une seule ligne illisible fait refuser le fichier."
-      pret={Boolean(fichier) && dateVersion > props.liste.dateVersion}
+      description={vide
+        ? 'La liste est vide : le fichier la remplit, puis tous les clients sont rapprochés des inscrits.'
+        : 'Le fichier contient la liste complète à la date de version : il remplace la version active (qui reste consultable), puis tous les clients sont rapprochés des inscrits.'}
+      pret={Boolean(fichier) && Boolean(dateVersion) && (vide || dateVersion > props.liste.dateVersion)}
       valider={() => envoyer(async () => {
         const r = await importerVersionListe(props.liste.id, { dateVersion, contenu: fichier!.contenu, nomFichier: fichier!.nom });
         props.fait(`${nombre(r.inscrits)} inscrit(s) importé(s) dans ${props.liste.code}. ${bilanTexte(r.filtrage)}`);
       })}>
       <label className="field">
-        <span className="small">Date de version (après le {jour(props.liste.dateVersion)})</span>
+        <span className="small">Date de version{vide ? '' : ` (après le ${jour(props.liste.dateVersion)})`}</span>
         <input className="input" type="date" value={dateVersion} onChange={(e) => setDateVersion(e.target.value)} />
       </label>
-      <label className={`depot-fichier ${fichier ? 'choisi' : ''}`}>
-        <input type="file" accept=".csv,.txt,text/csv" onChange={async (e) => {
-          const f = e.target.files?.[0];
-          setFichier(f ? { nom: f.name, contenu: await f.text() } : null);
-        }} />
-        <FileUp />
-        {fichier
-          ? <span><strong>{fichier.nom}</strong><span className="small muted"> · {nombre(fichier.contenu.split(/\r?\n/).filter((l) => l.trim()).length - 1)} inscrit(s)</span></span>
-          : <span><strong>Choisir le fichier CSV</strong></span>}
-      </label>
-      <div className="format-fichier">
-        <div className="small muted">
-          CSV séparé par « ; » ou « , », avec en-tête. Colonnes obligatoires : <span className="mono">type</span> (PP ou PM) et <span className="mono">nom</span>.
-          Pays en code ISO à deux ou trois lettres, dates JJ/MM/AAAA ou AAAA-MM-JJ.
-        </div>
-        <pre className="exemple-fichier">
-          {'type;nom;autres_noms;dates_naissance;lieu_naissance;pays;type_piece;numero_piece;profession;reference;date_inscription;commentaire\n'}
-          {'PP;NOM Prénom;Autre graphie;1960;Ville;CM;PASSEPORT;A1234567;Ministre;QDi.001;01/11/2026;'}
-        </pre>
-      </div>
+      <ChoixFichierListe fichier={fichier} changer={setFichier} />
     </Fenetre>
   );
 }
@@ -643,7 +716,7 @@ function FicheInscrit(props: { liste: ListeLabFt; inscrit?: Inscrit; fermer: () 
 }
 
 function Radiation(props: { inscrit: Inscrit; fermer: () => void; fait: (message: string) => void }) {
-  const [date, setDate] = useState(aujourdHui());
+  const [date, setDate] = useState(aujourdhui());
   const [motif, setMotif] = useState('');
   const { erreur, occupe, envoyer } = useEnvoi();
   return (
@@ -666,11 +739,12 @@ function Radiation(props: { inscrit: Inscrit; fermer: () => void; fait: (message
 // ---------------------------------------------------------------------------------------------------------------
 // Pays, fonctions et secteurs à risque
 
-function ElementsRisque(props: { gerer: boolean; fait: (message: string) => void; echec: (e: unknown) => void }) {
+function ElementsRisque(props: { gerer: boolean; fait: (message: string) => void; echec: (e: unknown) => void; jourDeReference: string | null }) {
   const [enCours, setEnCours] = useState(true);
   const [elements, setElements] = useState<ElementRisque[] | null>(null);
   const [ajout, setAjout] = useState(false);
   const [aTerminer, setATerminer] = useState<ElementRisque | null>(null);
+  const [clients, setClients] = useState<ElementRisque | null>(null);
   useEffect(() => { listerElementsRisque(enCours).then(setElements, props.echec); }, [enCours]);
   return (
     <div className="card">
@@ -679,7 +753,8 @@ function ElementsRisque(props: { gerer: boolean; fait: (message: string) => void
           <h3>Pays, fonctions et secteurs à risque</h3>
           <div className="xs muted">
             Un client lié à un pays en vigueur (nationalité, résidence, adresse, provenance ou destination des fonds) lève une alerte à chaque
-            opération d’espèces validée (ALR-111).
+            opération validée où il est partie, espèces ou titres (ALR-111). Les fonctions et secteurs désignent les clients à suivre (profession et secteur déclarés).
+            Les dates s’apprécient à la séance{props.jourDeReference ? ` (${jour(props.jourDeReference)})` : ''}.
           </div>
         </div>
         <div className="row" style={{ gap: 8 }}>
@@ -691,36 +766,92 @@ function ElementsRisque(props: { gerer: boolean; fait: (message: string) => void
       </div>
       <div className="table-wrap">
         <table className="tbl dense">
-          <thead><tr><th>Type</th><th>Élément</th><th>Cause</th><th>Période</th><th>Statut</th>{props.gerer && <th />}</tr></thead>
+          <thead><tr><th>Type</th><th>Élément</th><th>Cause</th><th>Période</th><th className="num">Clients</th><th>Statut</th>{props.gerer && <th />}</tr></thead>
           <tbody>
             {elements?.map((e) => (
               <tr key={e.id}>
                 <td className="small">{ELEMENTS[e.type]}</td>
-                <td className="small bold">{e.type === 'PAYS' ? `${e.pays ?? '—'}${e.codePays ? ` (${e.codePays})` : ''}` : e.valeurLibelle}</td>
+                <td className="small bold">{nomElement(e)}</td>
                 <td className="small" style={{ whiteSpace: 'pre-wrap', maxWidth: 420 }}>{e.cause}</td>
                 <td className="small nowrap tnum">{jour(e.dateDebut)} → {e.dateFin ? jour(e.dateFin) : 'sans fin'}</td>
-                <td>{e.enVigueur ? <span className="badge b-red">En vigueur</span> : <span className="badge b-grey">{e.dateFin ? 'Terminé' : 'À venir'}</span>}</td>
+                <td className="num">
+                  {e.clients > 0
+                    ? <button type="button" className="lien-conformite" onClick={() => setClients(e)}>{nombre(e.clients)}</button>
+                    : '0'}
+                </td>
+                <td>
+                  {e.enVigueur ? <span className="badge b-red">En vigueur</span>
+                    : e.dateFin && props.jourDeReference && e.dateFin < props.jourDeReference ? <span className="badge b-grey">Terminé</span>
+                      : <span className="badge b-grey" title={`Commence le ${jour(e.dateDebut)}, après la séance en cours`}>À venir</span>}
+                </td>
                 {props.gerer && (
                   <td className="num">{!e.dateFin && <button type="button" className="btn sm" onClick={() => setATerminer(e)}>Terminer</button>}</td>
                 )}
               </tr>
             ))}
-            {elements && elements.length === 0 && <tr><td colSpan={6} className="vide-cell muted">Aucun élément à risque.</td></tr>}
+            {elements && elements.length === 0 && <tr><td colSpan={7} className="vide-cell muted">Aucun élément à risque.</td></tr>}
           </tbody>
         </table>
       </div>
-      {ajout && <AjoutElement fermer={() => setAjout(false)} fait={(m) => { setAjout(false); props.fait(m); }} />}
-      {aTerminer && <FinElement element={aTerminer} fermer={() => setATerminer(null)} fait={(m) => { setATerminer(null); props.fait(m); }} />}
+      {ajout && (
+        <AjoutElement debutParDefaut={props.jourDeReference ?? aujourdhui()} fermer={() => setAjout(false)} fait={(m) => { setAjout(false); props.fait(m); }} />
+      )}
+      {aTerminer && (
+        <FinElement element={aTerminer} finParDefaut={props.jourDeReference ?? aujourdhui()} fermer={() => setATerminer(null)}
+          fait={(m) => { setATerminer(null); props.fait(m); }} />
+      )}
+      {clients && <ClientsElement element={clients} fermer={() => setClients(null)} />}
     </div>
   );
 }
 
-function AjoutElement(props: { fermer: () => void; fait: (message: string) => void }) {
+const nomElement = (e: ElementRisque) => (e.type === 'PAYS' ? `${e.pays ?? '—'}${e.codePays ? ` (${e.codePays})` : ''}` : e.valeurLibelle ?? e.valeur ?? '—');
+
+function ClientsElement(props: { element: ElementRisque; fermer: () => void }) {
+  const [clients, setClients] = useState<{ id: number; code: string; numero: string; nom: string }[] | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  useEffect(() => { clientsElementRisque(props.element.id).then(setClients, (e) => setErreur(messageErreur(e))); }, []);
+  return (
+    <div className="overlay center">
+      <div className="modal wide">
+        <div className="modal-head">
+          <h3>Clients concernés · {ELEMENTS[props.element.type]} {nomElement(props.element)}</h3>
+          <div className="muted">
+            {props.element.type === 'PAYS'
+              ? 'Par la nationalité, la résidence, une adresse, ou la provenance ou la destination des fonds.'
+              : props.element.type === 'FONCTION' ? 'Par la profession déclarée.' : 'Par le secteur d’activité déclaré.'}
+          </div>
+        </div>
+        <div className="modal-body">
+          {erreur && <div className="banner danger"><AlertTriangle /> {erreur}</div>}
+          <div className="table-wrap" style={{ maxHeight: 420 }}>
+            <table className="tbl dense">
+              <thead><tr><th>Code</th><th>Numéro</th><th>Nom</th></tr></thead>
+              <tbody>
+                {clients?.map((c) => (
+                  <tr key={c.id}>
+                    <td><Link to={`/clients/${c.id}`} className="mono small">{c.code}</Link></td>
+                    <td className="mono small">{c.numero}</td>
+                    <td className="small">{c.nom}</td>
+                  </tr>
+                ))}
+                {clients && clients.length === 0 && <tr><td colSpan={3} className="vide-cell muted">Aucun client actif.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="modal-foot"><span className="grow" /><button type="button" className="btn close" onClick={props.fermer}>Fermer</button></div>
+      </div>
+    </div>
+  );
+}
+
+function AjoutElement(props: { debutParDefaut: string; fermer: () => void; fait: (message: string) => void }) {
   const [options, setOptions] = useState<OptionsElements | null>(null);
   const [type, setType] = useState<TypeElement>('PAYS');
   const [cible, setCible] = useState('');
   const [cause, setCause] = useState('');
-  const [debut, setDebut] = useState(aujourdHui());
+  const [debut, setDebut] = useState(props.debutParDefaut);
   const [fin, setFin] = useState('');
   const { erreur, occupe, envoyer } = useEnvoi();
   useEffect(() => { optionsElementsRisque().then(setOptions, () => undefined); }, []);
@@ -761,8 +892,8 @@ function AjoutElement(props: { fermer: () => void; fait: (message: string) => vo
   );
 }
 
-function FinElement(props: { element: ElementRisque; fermer: () => void; fait: (message: string) => void }) {
-  const [fin, setFin] = useState(aujourdHui());
+function FinElement(props: { element: ElementRisque; finParDefaut: string; fermer: () => void; fait: (message: string) => void }) {
+  const [fin, setFin] = useState(props.finParDefaut < props.element.dateDebut ? props.element.dateDebut : props.finParDefaut);
   const [cause, setCause] = useState('');
   const { erreur, occupe, envoyer } = useEnvoi();
   const nom = props.element.type === 'PAYS' ? props.element.pays : props.element.valeurLibelle;
@@ -777,6 +908,137 @@ function FinElement(props: { element: ElementRisque; fermer: () => void; fait: (
       <label className="field">
         <span className="small">Cause (5 caractères au moins)</span>
         <textarea className="input" rows={2} value={cause} onChange={(e) => setCause(e.target.value)} maxLength={500} placeholder="Retiré de la liste grise le …" />
+      </label>
+    </Fenetre>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Registre des initiés
+
+function RegistreInities(props: { gerer: boolean; fait: (message: string) => void; echec: (e: unknown) => void; jourDeReference: string | null }) {
+  const [enCours, setEnCours] = useState(true);
+  const [saisie, setSaisie] = useState('');
+  const [recherche, setRecherche] = useState('');
+  const [inities, setInities] = useState<Initie[] | null>(null);
+  const [ajout, setAjout] = useState(false);
+  const [aTerminer, setATerminer] = useState<Initie | null>(null);
+  useEffect(() => { listerInities(enCours, recherche || undefined).then(setInities, props.echec); }, [enCours, recherche]);
+  const rechercher = (e: FormEvent) => {
+    e.preventDefault();
+    setRecherche(saisie.trim());
+  };
+  return (
+    <div className="card">
+      <div className="card-head row-between">
+        <div>
+          <h3>Registre des initiés</h3>
+          <div className="xs muted">
+            Un client inscrit pour un titre lève une alerte à chaque opération validée sur ce titre pendant la période (ALR-112) : achat, vente,
+            souscription, transfert, nantissement… Les dates s’apprécient à la séance{props.jourDeReference ? ` (${jour(props.jourDeReference)})` : ''}.
+          </div>
+        </div>
+        <div className="row" style={{ gap: 8 }}>
+          <form className="search" onSubmit={rechercher} style={{ minWidth: 240 }}>
+            <Search />
+            <input value={saisie} onChange={(e) => { setSaisie(e.target.value); if (!e.target.value.trim()) setRecherche(''); }} placeholder="Titre ou client…" />
+          </form>
+          <label className="row small" style={{ gap: 4 }}>
+            <input type="checkbox" checked={!enCours} onChange={(e) => setEnCours(!e.target.checked)} /> Terminées comprises
+          </label>
+          {props.gerer && <button type="button" className="btn sm primary" onClick={() => setAjout(true)}><Plus /> Inscrire</button>}
+        </div>
+      </div>
+      <div className="table-wrap">
+        <table className="tbl dense">
+          <thead><tr><th>Titre</th><th>Client</th><th>Fonction</th><th>Période</th><th>Statut</th><th>Inscrit par</th>{props.gerer && <th />}</tr></thead>
+          <tbody>
+            {inities?.map((i) => (
+              <tr key={i.id}>
+                <td><span className="mono small bold">{i.codeTitre}</span><div className="xs muted ellipse-large">{i.titre}</div></td>
+                <td>
+                  {i.idClient ? <Link to={`/clients/${i.idClient}`} className="mono small">{i.codeClient}</Link> : <span className="mono small">{i.codeClient}</span>}
+                  <div className="xs muted ellipse-large">{i.nomClient}</div>
+                </td>
+                <td className="small">{i.fonction ?? '—'}</td>
+                <td className="small nowrap tnum">{jour(i.dateDebut)} → {i.dateFin ? jour(i.dateFin) : 'sans fin'}</td>
+                <td>
+                  {i.enVigueur ? <span className="badge b-red">En vigueur</span>
+                    : i.dateFin && props.jourDeReference && i.dateFin < props.jourDeReference ? <span className="badge b-grey">Terminée</span>
+                      : <span className="badge b-grey">À venir</span>}
+                </td>
+                <td className="small">{i.creePar ?? '—'}<div className="xs muted">{dateHeure(i.creeLe)}</div></td>
+                {props.gerer && <td className="num">{!i.dateFin && <button type="button" className="btn sm" onClick={() => setATerminer(i)}>Terminer</button>}</td>}
+              </tr>
+            ))}
+            {inities && inities.length === 0 && <tr><td colSpan={7} className="vide-cell muted">Aucun initié inscrit.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {ajout && (
+        <AjoutInitie debutParDefaut={props.jourDeReference ?? aujourdhui()} fermer={() => setAjout(false)} fait={(m) => { setAjout(false); props.fait(m); }} />
+      )}
+      {aTerminer && (
+        <FinInitie initie={aTerminer} finParDefaut={props.jourDeReference ?? aujourdhui()} fermer={() => setATerminer(null)}
+          fait={(m) => { setATerminer(null); props.fait(m); }} />
+      )}
+    </div>
+  );
+}
+
+function AjoutInitie(props: { debutParDefaut: string; fermer: () => void; fait: (message: string) => void }) {
+  const [client, setClient] = useState<ClientChoisi | null>(null);
+  const [titre, setTitre] = useState<{ id: number; code: string; libelle: string } | null>(null);
+  const [fonction, setFonction] = useState('');
+  const [debut, setDebut] = useState(props.debutParDefaut);
+  const [fin, setFin] = useState('');
+  const { erreur, occupe, envoyer } = useEnvoi();
+  return (
+    <Fenetre titre="Inscrire un initié" erreur={erreur} occupe={occupe} action="Inscrire" fermer={props.fermer}
+      description="Dirigeant, administrateur, salarié ou proche ayant accès à une information privilégiée sur le titre."
+      pret={Boolean(client && titre && debut)}
+      valider={() => envoyer(async () => {
+        await inscrireInitie({ idClient: client!.id, idTitre: titre!.id, fonction: fonction.trim() || null, dateDebut: debut, dateFin: fin || null });
+        props.fait(`${client!.code} inscrit comme initié de ${titre!.code}.`);
+      })}>
+      <label className="field">
+        <span className="small">Client</span>
+        <ChoixRecherche chercher={chercherClientsConformite} valeur={client} changer={setClient}
+          libelle={(c) => `${c.code} · ${c.nom}`} placeholder="Code, numéro ou nom du client" />
+      </label>
+      <label className="field">
+        <span className="small">Titre</span>
+        <ChoixRecherche chercher={titresInities} valeur={titre} changer={setTitre}
+          libelle={(t) => `${t.code} · ${t.libelle}`} placeholder="Code, ISIN ou libellé du titre" />
+      </label>
+      <div className="form-grid">
+        <label className="field span-2">
+          <span className="small">Fonction (facultative)</span>
+          <input className="input" value={fonction} onChange={(e) => setFonction(e.target.value)} maxLength={255} placeholder="Administrateur de l’émetteur…" />
+        </label>
+        <label className="field"><span className="small">Début</span><input className="input" type="date" value={debut} onChange={(e) => setDebut(e.target.value)} /></label>
+        <label className="field"><span className="small">Fin (facultative)</span><input className="input" type="date" value={fin} min={debut} onChange={(e) => setFin(e.target.value)} /></label>
+      </div>
+    </Fenetre>
+  );
+}
+
+function FinInitie(props: { initie: Initie; finParDefaut: string; fermer: () => void; fait: (message: string) => void }) {
+  const [fin, setFin] = useState(props.finParDefaut < props.initie.dateDebut ? props.initie.dateDebut : props.finParDefaut);
+  const [motif, setMotif] = useState('');
+  const { erreur, occupe, envoyer } = useEnvoi();
+  return (
+    <Fenetre titre={`Terminer · ${props.initie.codeClient} sur ${props.initie.codeTitre}`} erreur={erreur} occupe={occupe} action="Terminer"
+      fermer={props.fermer} pret={Boolean(fin) && motif.trim().length >= 5}
+      valider={() => envoyer(async () => {
+        await terminerInitie(props.initie.id, fin, motif.trim());
+        props.fait(`${props.initie.codeClient} n’est plus initié de ${props.initie.codeTitre} après le ${jour(fin)}.`);
+      })}>
+      <label className="field"><span className="small">Dernier jour (compris)</span>
+        <input className="input" type="date" value={fin} min={props.initie.dateDebut} onChange={(e) => setFin(e.target.value)} /></label>
+      <label className="field">
+        <span className="small">Motif (5 caractères au moins)</span>
+        <textarea className="input" rows={2} value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={500} placeholder="Fin de mandat au conseil le …" />
       </label>
     </Fenetre>
   );

@@ -1,0 +1,8 @@
+# Service de calcul Python de la démonstration en ligne. Sans service public : l'API le joint sur le réseau privé de Fly
+# (beko-capital-simulation.internal:8000, SIMULATION_URL de deploy/api/fly.toml). Il calcule et n'écrit rien en base.
+app = "beko-capital-simulation"
+primary_region = "fra"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

@@ -18,8 +18,18 @@ import {
   type GrandLivre,
   type JournalComptable,
   type MontantsBalance,
+  AXES_AFFECTATION,
+  COMPOSANTES_AFFECTABLES,
   LIBELLES_COMPOSANTE,
   LIBELLES_TYPE_JOURNAL,
+  enregistrerAffectation,
+  exporterSchemas,
+  importerSchemas,
+  listerAffectations,
+  terminerAffectation,
+  valeursAxes,
+  type Affectation,
+  type AxeAffectation,
   STATUTS_LOT,
   TYPES_JOURNAL,
   annulerLot,
@@ -78,13 +88,14 @@ import { aujourdhui, jour, nombre } from '../../format';
 import { useSession } from '../../session';
 import { Visionneuse } from '../reporting/Bibliotheque';
 
-type Vue = 'ecritures' | 'etats' | 'plan' | 'journaux' | 'schemas' | 'periodes' | 'exports' | 'controles';
+type Vue = 'ecritures' | 'etats' | 'plan' | 'journaux' | 'schemas' | 'affectations' | 'periodes' | 'exports' | 'controles';
 const VUES: { code: Vue; libelle: string }[] = [
   { code: 'ecritures', libelle: 'Écritures' },
   { code: 'etats', libelle: 'États' },
   { code: 'plan', libelle: 'Plan de comptes' },
   { code: 'journaux', libelle: 'Journaux' },
   { code: 'schemas', libelle: 'Schémas' },
+  { code: 'affectations', libelle: 'Affectations' },
   { code: 'periodes', libelle: 'Périodes' },
   { code: 'exports', libelle: 'Exports vers Sage' },
   { code: 'controles', libelle: 'Contrôles' },
@@ -212,6 +223,7 @@ export default function Comptabilite() {
       {vue === 'plan' && <VuePlan key={cle} parametrer={peut('COMPTA.PARAMETRER')} />}
       {vue === 'journaux' && <VueJournaux key={cle} parametrer={peut('COMPTA.PARAMETRER')} />}
       {vue === 'schemas' && <VueSchemas key={cle} parametrer={peut('COMPTA.PARAMETRER')} />}
+      {vue === 'affectations' && <VueAffectations key={cle} parametrer={peut('COMPTA.PARAMETRER')} />}
       {vue === 'periodes' && <VuePeriodes key={cle} rafraichir={rafraichir} />}
       {vue === 'exports' && <VueExports key={cle} rafraichir={rafraichir} />}
       {vue === 'controles' && <VueControles key={cle} />}
@@ -1289,6 +1301,7 @@ function VueSchemas(props: { parametrer: boolean }) {
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [tousManquants, setTousManquants] = useState(false);
+  const [import_, setImport] = useState(false);
 
   const charger = () => {
     listerSchemas(recherche || undefined, historique).then(setSchemas, (e) => setErreur(messageErreur(e)));
@@ -1354,6 +1367,9 @@ function VueSchemas(props: { parametrer: boolean }) {
           <label className="row small" style={{ gap: 6 }}>
             <input type="checkbox" checked={historique} onChange={(e) => modifier({ historique: e.target.checked ? '1' : '' })} /> Versions passées
           </label>
+          <button type="button" className="btn sm" title="Les schémas en vigueur, au format de l’import"
+            onClick={() => exporterSchemas().catch((e) => setErreur(messageErreur(e)))}><Download /> Exporter</button>
+          {props.parametrer && <button type="button" className="btn sm" onClick={() => setImport(true)}><FileUp /> Importer</button>}
         </form>
         <div className="card-body stack">
           {schemas?.map((s) => (
@@ -1409,7 +1425,281 @@ function VueSchemas(props: { parametrer: boolean }) {
           }}
         />
       )}
+      {import_ && (
+        <ImportSchemas
+          fermer={() => setImport(false)}
+          enregistre={(versions) => {
+            setImport(false);
+            setInfo(`${nombre(versions.length)} schéma(s) importé(s) : ${versions.map((v) => `${v.type} au ${jour(v.dateDebut)}${v.remplacee ? ' (remplacé)' : ''}`).join(', ')}.`);
+            charger();
+          }}
+        />
+      )}
     </>
+  );
+}
+
+function ImportSchemas(props: { fermer: () => void; enregistre: (versions: { type: string; dateDebut: string; remplacee: boolean }[]) => void }) {
+  const [fichier, setFichier] = useState<{ nomFichier: string; contenu: string } | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [occupe, setOccupe] = useState(false);
+  const [survol, setSurvol] = useState(false);
+  const choisir = async (f: File | undefined) => {
+    setErreur(null);
+    setFichier(f ? { nomFichier: f.name, contenu: await f.text() } : null);
+  };
+  const importer = async () => {
+    if (!fichier) return;
+    setOccupe(true);
+    setErreur(null);
+    try {
+      props.enregistre((await importerSchemas(fichier)).versions);
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setOccupe(false);
+    }
+  };
+  return (
+    <div className="overlay center">
+      <div className="modal wide">
+        <div className="modal-head">
+          <h3>Importer des schémas</h3>
+          <div className="muted">
+            Une ligne par ligne de schéma ; les lignes d’un même type d’opération forment une nouvelle version, datée, comme à la saisie.
+            Le fichier passe en entier ou pas du tout. Partez de l’export des schémas en vigueur, corrigez-le, puis déposez-le.
+          </div>
+        </div>
+        <div className="modal-body stack">
+          <div className="small mono muted">type_operation;journal;date_debut;libelle;sens;composante;compte;compte_non_resident;libelle_ligne</div>
+          <label
+            className={`depot-fichier ${survol ? 'survol' : ''} ${fichier ? 'choisi' : ''}`}
+            onDragOver={(e) => { e.preventDefault(); setSurvol(true); }}
+            onDragLeave={() => setSurvol(false)}
+            onDrop={(e) => { e.preventDefault(); setSurvol(false); void choisir(e.dataTransfer.files[0]); }}
+          >
+            <input type="file" accept=".csv,.txt,text/csv" onChange={(e) => void choisir(e.target.files?.[0])} />
+            <FileUp />
+            {fichier
+              ? <span><strong>{fichier.nomFichier}</strong><span className="small muted"> · cliquer pour changer</span></span>
+              : <span><strong>Schémas en CSV</strong><span className="small muted"> · sens DEBIT ou CREDIT, dates JJ/MM/AAAA, comptes de détail du plan</span></span>}
+          </label>
+          {erreur && <div className="banner danger" style={{ whiteSpace: 'pre-line' }}><AlertTriangle /> <span>{erreur}</span></div>}
+        </div>
+        <div className="modal-foot">
+          <button type="button" className="btn close" onClick={props.fermer}>Annuler</button>
+          <button type="button" className="btn primary" disabled={occupe || !fichier} onClick={importer}><FileUp /> Importer</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Affectations par axe
+
+const RESIDENCES: { code: string; libelle: string; valeur: boolean | null }[] = [
+  { code: 'tous', libelle: 'Résidents et non-résidents', valeur: null },
+  { code: 'oui', libelle: 'Résidents', valeur: true },
+  { code: 'non', libelle: 'Non-résidents', valeur: false },
+];
+const libelleResidence = (r: boolean | null) => RESIDENCES.find((x) => x.valeur === r)!.libelle;
+
+function VueAffectations(props: { parametrer: boolean }) {
+  const { lire, modifier } = useFiltresUrl();
+  const options = useOptions();
+  const axe = (lire('axe') || undefined) as AxeAffectation | undefined;
+  const historique = lire('historique') === '1';
+  const [liste, setListe] = useState<Affectation[] | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [ajout, setAjout] = useState(false);
+  const [aTerminer, setATerminer] = useState<Affectation | null>(null);
+  const charger = () => listerAffectations(historique, axe).then(setListe, (e) => setErreur(messageErreur(e)));
+  useEffect(() => { void charger(); }, [axe, historique]);
+  const fait = (message: string) => {
+    setAjout(false);
+    setATerminer(null);
+    setInfo(message);
+    void charger();
+  };
+
+  return (
+    <>
+      {erreur && <div className="banner danger"><AlertTriangle /> {erreur}</div>}
+      {info && <div className="banner ok"><CheckCircle /> {info}</div>}
+      <div className="card">
+        <div className="card-head row-between">
+          <div>
+            <h3>Comptes affectés par axe</h3>
+            <div className="small muted">
+              Une affectation remplace le compte du schéma, sur les lignes de sa part d’opération, pour les opérations d’un type de personne, ou sur un
+              titre d’un type, d’une catégorie ou d’une société émettrice. La plus précise l’emporte : société, catégorie, type de titre, type de
+              personne ; puis celle propre à la résidence du client. Les comptes de trésorerie des banques se tiennent dans Paramètres SDB.
+            </div>
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <select className="input" value={axe ?? ''} onChange={(e) => modifier({ axe: e.target.value })}>
+              <option value="">Tous les axes</option>
+              {AXES_AFFECTATION.map((a) => <option key={a.code} value={a.code}>{a.libelle}</option>)}
+            </select>
+            <label className="row small nowrap" style={{ gap: 6 }}>
+              <input type="checkbox" checked={historique} onChange={(e) => modifier({ historique: e.target.checked ? '1' : '' })} /> Terminées comprises
+            </label>
+            {props.parametrer && <button type="button" className="btn sm primary nowrap" onClick={() => setAjout(true)}><Plus /> Affecter</button>}
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table className="tbl dense">
+            <thead><tr><th>Axe</th><th>Valeur</th><th>Résidence</th><th>Part de l’opération</th><th>Compte</th><th>Période</th><th>Par</th>{props.parametrer && <th />}</tr></thead>
+            <tbody>
+              {liste?.map((a) => (
+                <tr key={a.id} className={a.enVigueur ? '' : 'muted'}>
+                  <td className="small">{AXES_AFFECTATION.find((x) => x.code === a.axe)?.libelle}</td>
+                  <td><span className="mono small">{a.valeur}</span> <span className="small">{a.libelleValeur ?? ''}</span></td>
+                  <td className="small">{libelleResidence(a.resident)}</td>
+                  <td className="small">{LIBELLES_COMPOSANTE[a.composante] ?? a.composante}</td>
+                  <td className="small"><span className="mono">{a.compte}</span> <span className="muted">{a.libelleCompte}</span></td>
+                  <td className="small nowrap">
+                    {jour(a.dateDebut)} → {a.dateFin ? jour(a.dateFin) : 'sans fin'}
+                    {!a.enVigueur && <span className="badge b-grey" style={{ marginLeft: 6 }}>{a.dateFin && a.dateFin < aujourdhui() ? 'Terminée' : 'À venir'}</span>}
+                  </td>
+                  <td className="small">{a.par ?? '—'}</td>
+                  {props.parametrer && <td className="num">{!a.dateFin && <button type="button" className="btn sm" onClick={() => setATerminer(a)}>Terminer</button>}</td>}
+                </tr>
+              ))}
+              {liste && liste.length === 0 && (
+                <tr><td colSpan={8} className="vide-cell muted">Aucune affectation : chaque ligne prend le compte de son schéma.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {ajout && options && <EditeurAffectation options={options} axe={axe} fermer={() => setAjout(false)} fait={fait} />}
+      {aTerminer && <FinAffectation affectation={aTerminer} fermer={() => setATerminer(null)} fait={fait} />}
+    </>
+  );
+}
+
+function EditeurAffectation(props: { options: OptionsCompta; axe?: AxeAffectation; fermer: () => void; fait: (message: string) => void }) {
+  const [valeurs, setValeurs] = useState<Record<AxeAffectation, { code: string; libelle: string }[]> | null>(null);
+  const [axe, setAxe] = useState<AxeAffectation>(props.axe ?? 'TYPE_PERSONNE');
+  const [valeur, setValeur] = useState('');
+  const [residence, setResidence] = useState('tous');
+  const [composante, setComposante] = useState<(typeof COMPOSANTES_AFFECTABLES)[number]>('PRINCIPAL');
+  const [compte, setCompte] = useState<number | null>(null);
+  const [debut, setDebut] = useState(aujourdhui());
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [occupe, setOccupe] = useState(false);
+  useEffect(() => { valeursAxes().then(setValeurs, (e) => setErreur(messageErreur(e))); }, []);
+  const choix = valeurs?.[axe] ?? [];
+  const enregistrer = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!compte || !valeur) return;
+    setOccupe(true);
+    setErreur(null);
+    try {
+      const r = await enregistrerAffectation({ axe, valeur, resident: RESIDENCES.find((x) => x.code === residence)!.valeur, composante, idCompteGeneral: compte, dateDebut: debut });
+      const numero = props.options.comptes.find((c) => c.id === compte)?.numero;
+      props.fait(r.inchange ? 'Cette affectation est déjà en vigueur.' : `${valeur} · ${LIBELLES_COMPOSANTE[composante]} : compte ${numero} à compter du ${jour(debut)}.`);
+    } catch (x) {
+      setErreur(messageErreur(x));
+    } finally {
+      setOccupe(false);
+    }
+  };
+  return (
+    <div className="overlay center">
+      <form className="modal" onSubmit={enregistrer}>
+        <div className="modal-head">
+          <h3>Affecter un compte</h3>
+          <div className="muted">Remplace une affectation de même clé à compter de la date ; les pièces déjà passées gardent leur compte.</div>
+        </div>
+        <div className="modal-body stack">
+          {erreur && <div className="banner danger"><AlertTriangle /> {erreur}</div>}
+          <div className="form-grid">
+            <label className="field">
+              <span className="small">Axe</span>
+              <select className="input" value={axe} onChange={(e) => { setAxe(e.target.value as AxeAffectation); setValeur(''); }}>
+                {AXES_AFFECTATION.map((a) => <option key={a.code} value={a.code}>{a.libelle}</option>)}
+              </select>
+            </label>
+            <label className="field">
+              <span className="small">Valeur</span>
+              <select className="input" value={valeur} onChange={(e) => setValeur(e.target.value)} required>
+                <option value="">{valeurs && !choix.length ? 'Aucune valeur' : '— Choisir —'}</option>
+                {choix.map((v) => <option key={v.code} value={v.code}>{v.libelle} ({v.code})</option>)}
+              </select>
+            </label>
+            <label className="field">
+              <span className="small">Résidence du client</span>
+              <select className="input" value={residence} onChange={(e) => setResidence(e.target.value)}>
+                {RESIDENCES.map((r) => <option key={r.code} value={r.code}>{r.libelle}</option>)}
+              </select>
+            </label>
+            <label className="field">
+              <span className="small">Part de l’opération</span>
+              <select className="input" value={composante} onChange={(e) => setComposante(e.target.value as typeof composante)}>
+                {COMPOSANTES_AFFECTABLES.map((c) => <option key={c} value={c}>{LIBELLES_COMPOSANTE[c] ?? c}</option>)}
+              </select>
+            </label>
+            <label className="field span-2">
+              <span className="small">Compte</span>
+              <ChoixCompte comptes={props.options.comptes} valeur={compte} changer={setCompte} requis />
+              <ListeComptes comptes={props.options.comptes} />
+            </label>
+            <label className="field">
+              <span className="small">À compter du</span>
+              <input className="input" type="date" value={debut} onChange={(e) => setDebut(e.target.value)} required />
+            </label>
+          </div>
+        </div>
+        <div className="modal-foot">
+          <button type="button" className="btn close" onClick={props.fermer}>Annuler</button>
+          <button type="submit" className="btn primary" disabled={occupe || !compte || !valeur}>Affecter</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function FinAffectation(props: { affectation: Affectation; fermer: () => void; fait: (message: string) => void }) {
+  const a = props.affectation;
+  const [fin, setFin] = useState(aujourdhui() < a.dateDebut ? a.dateDebut : aujourdhui());
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [occupe, setOccupe] = useState(false);
+  const terminer = async () => {
+    setOccupe(true);
+    setErreur(null);
+    try {
+      await terminerAffectation(a.id, fin);
+      props.fait(`${a.valeur} · ${LIBELLES_COMPOSANTE[a.composante]} : le compte du schéma reprend après le ${jour(fin)}.`);
+    } catch (x) {
+      setErreur(messageErreur(x));
+    } finally {
+      setOccupe(false);
+    }
+  };
+  return (
+    <div className="overlay center">
+      <div className="modal">
+        <div className="modal-head">
+          <h3>Terminer l’affectation</h3>
+          <div className="muted">{a.valeur} · {LIBELLES_COMPOSANTE[a.composante]} · compte {a.compte}</div>
+        </div>
+        <div className="modal-body stack">
+          {erreur && <div className="banner danger"><AlertTriangle /> {erreur}</div>}
+          <label className="field">
+            <span className="small">Dernier jour (compris)</span>
+            <input className="input" type="date" value={fin} min={a.dateDebut} onChange={(e) => setFin(e.target.value)} />
+          </label>
+        </div>
+        <div className="modal-foot">
+          <button type="button" className="btn close" onClick={props.fermer}>Annuler</button>
+          <button type="button" className="btn primary" disabled={occupe || !fin} onClick={terminer}>Terminer</button>
+        </div>
+      </div>
+    </div>
   );
 }
 

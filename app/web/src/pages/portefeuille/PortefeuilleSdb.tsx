@@ -21,6 +21,7 @@ const TONS: Record<GroupeSdb['code'], string> = { ACTIONS: 'actions', OBLIGATION
 
 const SOURCES: Record<SourceCours, { libelle: string; aide: string }> = {
   COURS: { libelle: 'Cours', aide: 'Dernier cours de clôture validé' },
+  THEORIQUE: { libelle: 'Théorique', aide: 'Pas de cours plus récent : prix théorique validé du pricing (pied de coupon)' },
   SOUSCRIPTION: { libelle: 'Souscription', aide: 'Titre non coté ou sans cours : prix de souscription' },
   NOMINAL: { libelle: 'Nominal', aide: 'Titre non coté ou sans cours : nominal restant dû' },
 };

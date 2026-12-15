@@ -3,7 +3,7 @@ import { appel, avecParametres, type Page } from './client';
 export type ObjetNotifie =
   | 'MOUVEMENT_ESPECES' | 'VIREMENT_INTERNE' | 'ETAT_COMPTE' | 'BLOCAGE' | 'DEMANDE_OUVERTURE' | 'SEANCE' | 'ECHEANCE' | 'INTERETS'
   | 'ORDRE' | 'TRANSACTION' | 'SOUSCRIPTION' | 'TRANSFERT' | 'NEGOCIATION' | 'DOSSIER' | 'PLACEMENT' | 'NANTISSEMENT' | 'SUCCESSION'
-  | 'SUSPENS' | 'FACTURATION' | 'EXONERATION' | 'AVOIR' | 'EVENEMENT_VALEUR' | 'ALERTE_LABFT';
+  | 'SUSPENS' | 'FACTURATION' | 'EXONERATION' | 'AVOIR' | 'EVENEMENT_VALEUR' | 'ALERTE_LABFT' | 'DECLARATION_SOUPCON' | 'COURBE';
 export type NatureNotification = 'A_TRAITER' | 'INFORMATION' | 'ALERTE';
 
 export interface NotificationInterne {
@@ -63,6 +63,8 @@ const ECRANS: Record<ObjetNotifie, string | null> = {
   AVOIR: '/operations/facturation?vue=avoirs',
   EVENEMENT_VALEUR: '/operations/evenements',
   ALERTE_LABFT: '/conformite/alertes',
+  DECLARATION_SOUPCON: '/conformite/declarations',
+  COURBE: '/pricing',
 };
 
 /** Écran où traiter l'objet notifié, fiche ouverte. */

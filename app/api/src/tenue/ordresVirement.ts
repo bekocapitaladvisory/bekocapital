@@ -117,14 +117,17 @@ const LISTE = `
 const libelleOrdre = (libelleLigne: string | null, numero: string) =>
   (libelleLigne ?? '').replace(new RegExp(`\\s*\\(ordre ${numero}\\)$`), '') || null;
 
+/** valide_le est en UTC : le jour de validation se lit dans le fuseau de la société, comme « aujourd'hui ». */
+const jourValidation = (utc: string) => jourDe(new Date(`${utc}Z`));
+
 async function enAttenteExecution(ex: Executant, lignes: Record<string, unknown>[]) {
   const validees = lignes.filter((x) => x.statut === 'VALIDEE' && x.valideLe);
   if (!validees.length) return () => null;
-  const plusAncien = validees.map((x) => (x.valideLe as string).slice(0, 10)).sort()[0]!;
+  const plusAncien = validees.map((x) => jourValidation(x.valideLe as string)).sort()[0]!;
   const feries = new Set((await joursFeries(ex, plusAncien)).keys());
   const aujourdhui = jourDe(new Date());
   return (x: Record<string, unknown>) =>
-    x.statut === 'VALIDEE' && x.valideLe ? joursOuvresEntre((x.valideLe as string).slice(0, 10), aujourdhui, feries) : null;
+    x.statut === 'VALIDEE' && x.valideLe ? joursOuvresEntre(jourValidation(x.valideLe as string), aujourdhui, feries) : null;
 }
 
 const versLigne = (x: Record<string, unknown>, attente: (x: Record<string, unknown>) => number | null) => {
@@ -168,16 +171,16 @@ export async function listerOrdres(ex: Executant, l: Lecteur, f: FiltreOrdres) {
 export async function compteursOrdres(ex: Executant, l: Lecteur) {
   const r = await avecLecteur(requete(ex), l).query(`
     SELECT o.statut AS onglet, COUNT(*) AS n FROM tenue.ordre_virement_bancaire o WHERE ${ORDRE_VISIBLE} GROUP BY o.statut;
-    SELECT ${jour('CAST(o.valide_le AS DATE)', 'le')} FROM tenue.ordre_virement_bancaire o
+    SELECT CONVERT(CHAR(19), o.valide_le, 126) AS le FROM tenue.ordre_virement_bancaire o
     WHERE o.statut = N'VALIDEE' AND o.valide_le IS NOT NULL AND ${ORDRE_VISIBLE};`);
   const [compte, validees] = r.recordsets as unknown as [{ onglet: string; n: number }[], { le: string }[]];
   const n = Object.fromEntries(compte.map((x) => [x.onglet, Number(x.n)]));
   let enRetard = 0;
   if (validees.length) {
-    const plusAncien = validees.map((x) => x.le).sort()[0]!;
-    const feries = new Set((await joursFeries(ex, plusAncien)).keys());
+    const jours = validees.map((x) => jourValidation(x.le));
+    const feries = new Set((await joursFeries(ex, [...jours].sort()[0]!)).keys());
     const aujourdhui = jourDe(new Date());
-    enRetard = validees.filter((x) => joursOuvresEntre(x.le, aujourdhui, feries) > DELAI_EXECUTION).length;
+    enRetard = jours.filter((j) => joursOuvresEntre(j, aujourdhui, feries) > DELAI_EXECUTION).length;
   }
   return { ...(Object.fromEntries(ONGLETS.map((s) => [s, n[s] ?? 0])) as Record<OngletOrdre, number>), enRetard };
 }

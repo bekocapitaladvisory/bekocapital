@@ -1,7 +1,7 @@
 import { appel, avecParametres, telecharger } from './client';
 
 export type PerimetreSdb = 'CONSERVATION' | 'PROPRE' | 'NON_DEPOSITAIRE';
-export type SourceCours = 'COURS' | 'SOUSCRIPTION' | 'NOMINAL';
+export type SourceCours = 'COURS' | 'THEORIQUE' | 'SOUSCRIPTION' | 'NOMINAL';
 
 export const PERIMETRES_SDB: { code: PerimetreSdb; libelle: string; aide: string }[] = [
   { code: 'CONSERVATION', libelle: 'Titres conservés', aide: 'Tous les comptes tenus par la société, hors non dépositaires (RGM-018)' },

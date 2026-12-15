@@ -5,6 +5,9 @@
 .regles-tbl tbody tr:not(.groupe-debut) td {
   border-top: 0;
 }
+.regles-tbl tr.regle-desactivee td:not(.col-actions) {
+  opacity: 0.55;
+}
 .niveaux {
   display: flex;
   align-items: center;

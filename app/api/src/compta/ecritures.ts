@@ -2,6 +2,7 @@ import { requete, sql, type Executant } from '../db.js';
 import { ErreurMetier } from '../erreurs.js';
 import type { Auteur } from '../noyau/auteur.js';
 import { prochainNumero } from '../noyau/numerotation.js';
+import { comptesAffectes } from './affectations.js';
 
 const PREFIXE_NUMERO = 'ECR';
 
@@ -36,7 +37,7 @@ export interface PieceOperation {
 
 /**
  * Pièce comptable d'une opération validée (RGM-075) : une ligne par ligne du schéma en vigueur à la date,
- * dans une période ouverte. Elle naît validée ; sans schéma ou sans période ouverte, la validation est refusée.
+ * dans une période ouverte, au compte affecté par axe s'il y en a un (`affectations.ts`). Elle naît validée ; sans schéma ou sans période ouverte, la validation est refusée.
  */
 export async function genererPieceOperation(tx: sql.Transaction, auteur: Auteur, p: PieceOperation) {
   const schema = await requete(tx)
@@ -57,6 +58,7 @@ export async function genererPieceOperation(tx: sql.Transaction, auteur: Auteur,
     SELECT ordre, CAST(id_compte_general AS INT) AS compte, CAST(id_compte_general_non_resident AS INT) AS compteNonResident,
            sens, composante, libelle
     FROM compta.schema_comptable_ligne WHERE id_schema = @s ORDER BY ordre`);
+  const affectes = await comptesAffectes(tx, p.idOperation, p.idTiers, p.nonResident, p.dateEcriture);
   const lignes = (lignesSchema.recordset as {
     compte: number; compteNonResident: number | null; sens: 'DEBIT' | 'CREDIT'; composante: string; libelle: string | null;
   }[]).map((l) => {
@@ -66,7 +68,7 @@ export async function genererPieceOperation(tx: sql.Transaction, auteur: Auteur,
         `Le schéma ${sc.code} porte une composante ${l.composante} que l’opération ne fournit pas.`);
     }
     const compte = l.composante === 'TRESORERIE' && p.idCompteTresorerie != null ? p.idCompteTresorerie
-      : p.nonResident && l.compteNonResident != null ? l.compteNonResident : l.compte;
+      : affectes.get(l.composante) ?? (p.nonResident && l.compteNonResident != null ? l.compteNonResident : l.compte);
     return {
       compte,
       tiers: l.composante === 'PRINCIPAL' ? p.idTiers : null,

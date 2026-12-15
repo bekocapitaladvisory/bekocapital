@@ -31,7 +31,7 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 
 Tests : `npm test` (API) et `app/simulation/.venv/bin/pytest -q`. Quand `app/api/.env` existe, `npm test` joue aussi les essais d'intégration de `app/api/test/integration/` sur la base `Beko` : chacun travaille dans une transaction annulée à la fin, la base reste telle que la reprise l'a laissée.
 
-`GET /api/sante` indique l'état de la base et du service de simulation (`SIMULATION_URL`).
+`GET /api/sante` indique l'état de la base et du service de simulation (`SIMULATION_URL`). Bourse › Pricing et courbe des taux en dépend : sans lui, calibrage et prix répondent « service de calcul indisponible ». L'essai `vague-f-pricing.test.ts` lance le service lui-même (port 8765) ; il est sauté si `app/simulation/.venv` manque.
 
 ## Démonstration en ligne
 

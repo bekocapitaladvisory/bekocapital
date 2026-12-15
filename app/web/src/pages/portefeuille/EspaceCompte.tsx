@@ -31,7 +31,7 @@ const COULEURS: Record<string, string> = {
   ACTIONS: 'var(--primary)', OBLIGATIONS: 'var(--teal)', BONS: 'var(--violet)', AUTRES: 'var(--amber)', ESPECES: 'var(--green)',
 };
 const NIVEAUX: Record<TauxCaracteristique['niveau'], string> = { COMPTE: 'propre au compte', GROUPE: 'du groupe', STANDARD: 'standard' };
-const SOURCES: Record<string, string> = { COURS: 'dernier cours', SOUSCRIPTION: 'prix de souscription', NOMINAL: 'nominal' };
+const SOURCES: Record<string, string> = { COURS: 'dernier cours', THEORIQUE: 'prix théorique', SOUSCRIPTION: 'prix de souscription', NOMINAL: 'nominal' };
 
 const pourcent = (v: number | null, d = 2) => (v === null ? '—' : `${nombre(v, d)} %`);
 const signe = (v: number | null) => (v === null ? '' : v < 0 ? 'neg' : v > 0 ? 'pos' : '');

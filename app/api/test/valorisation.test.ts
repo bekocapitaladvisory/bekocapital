@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { prix } from '../src/portefeuille/sdb.js';
 import { couponCouru, nominalAmorti, type Obligation } from '../src/portefeuille/valorisation.js';
 
 /** OTA monétaire de 10 000 à 6 % net, coupon annuel, deux échéances ; chacune porte le nominal de la période qu'elle clôt. */
@@ -31,5 +32,28 @@ describe('valorisation d’une obligation, règles d’Atlantis', () => {
     expect(nominalAmorti(cca, '2027-01-01')).toBe(10_000);
     expect(nominalAmorti(cca, '2027-01-01', true)).toBe(5_000);
     expect(nominalAmorti({ ...cca, modeAmortissement: 'ACS' }, '2027-06-01')).toBe(10_000);
+  });
+});
+
+describe('hiérarchie des prix de valorisation (RGM-073)', () => {
+  const obl = { typeTitre: 'OBL', valeurNominale: 10_000, estCote: true, coursSouscription: null };
+
+  it('le cours validé de la séance l’emporte sur le prix théorique de la même séance', () => {
+    expect(prix({ ...obl, dernierCours: 9_950, dateCours: '2026-12-14', prixTheorique: 9_800, dateTheorique: '2026-12-14' }, 10_000))
+      .toEqual({ cours: 9_950, source: 'COURS' });
+  });
+
+  it('à défaut de cours plus récent, le prix théorique validé ; à défaut, le nominal restant', () => {
+    expect(prix({ ...obl, dernierCours: 9_950, dateCours: '2026-11-13', prixTheorique: 9_800, dateTheorique: '2026-12-14' }, 10_000))
+      .toEqual({ cours: 9_800, source: 'THEORIQUE' });
+    expect(prix({ ...obl, estCote: false, dernierCours: null, prixTheorique: 9_800, dateTheorique: '2026-12-14' }, 6_000))
+      .toEqual({ cours: 9_800, source: 'THEORIQUE' });
+    expect(prix({ ...obl, dernierCours: 9_950, dateCours: '2026-12-14', prixTheorique: 9_800, dateTheorique: '2026-11-13' }, 10_000).source)
+      .toBe('COURS');
+    expect(prix({ ...obl, estCote: false, dernierCours: null, prixTheorique: null }, 6_000)).toEqual({ cours: 6_000, source: 'NOMINAL' });
+  });
+
+  it('un bon reste au nominal', () => {
+    expect(prix({ ...obl, typeTitre: 'BON', dernierCours: null, prixTheorique: 9_800, dateTheorique: '2026-12-14' }, 10_000).source).toBe('NOMINAL');
   });
 });

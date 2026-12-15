@@ -1,5 +1,6 @@
 import { TAILLE_PAGE } from '../administration/journal.js';
 import { requete, sql, type Executant } from '../db.js';
+import { deposerConfidentiel, type Depot } from '../documents/documents.js';
 import { ErreurMetier } from '../erreurs.js';
 import { exigerUtilisateur } from '../marche/operations.js';
 import type { Auteur } from '../noyau/auteur.js';
@@ -149,8 +150,10 @@ export async function fiche(ex: Executant, l: Lecteur, id: number) {
            CAST(CASE WHEN EXISTS (SELECT 1 FROM referentiel.client_kyc k WHERE k.id_client = cl.id AND (k.ppe = 1 OR k.proche_ppe = 1)) THEN 1 ELSE 0 END AS BIT) AS ppe
     ${DEPUIS} WHERE a.id = @id;
     SELECT CAST(tr.id AS INT) AS id, tr.action, tr.commentaire, tr.decision, CAST(tr.id_document AS INT) AS idDocument,
+           doc.nom_fichier AS nomDocument, CAST(doc.taille AS INT) AS tailleDocument,
            CONVERT(CHAR(19), tr.date_traitement, 126) + 'Z' AS le, ut.login, LTRIM(CONCAT(ut.prenom, N' ', ut.nom)) AS nom
     FROM conformite.alerte_traitement tr JOIN securite.utilisateur ut ON ut.id = tr.utilisateur
+    LEFT JOIN referentiel.document doc ON doc.id = tr.id_document
     WHERE tr.id_alerte = @id ORDER BY tr.date_traitement, tr.id;
     SELECT o.numero, ty.code AS type, ty.libelle AS libelleType, ty.sens_especes AS sens, o.montant_net AS montant, ce.code_devise AS devise,
            ${jour('o.date_operation', 'dateOperation')}, o.statut, o.libelle, ct.numero AS compte, rg.mode_reglement AS modeReglement,
@@ -166,8 +169,10 @@ export async function fiche(ex: Executant, l: Lecteur, id: number) {
     FROM conformite.alerte a JOIN conformite.alerte b ON b.id_client = a.id_client AND b.id <> a.id
     LEFT JOIN referentiel.liste_valeur lv ON lv.code_domaine = N'TYPE_ALERTE_LABFT' AND lv.code = b.type_alerte
     WHERE a.id = @id ORDER BY b.date_alerte DESC;
-    SELECT COUNT(*) AS n FROM conformite.alerte a JOIN conformite.alerte b ON b.id_client = a.id_client WHERE a.id = @id;`);
-  const [entete, dossier, operation, autres, total] = r.recordsets as unknown as Record<string, unknown>[][];
+    SELECT COUNT(*) AS n FROM conformite.alerte a JOIN conformite.alerte b ON b.id_client = a.id_client WHERE a.id = @id;
+    SELECT TOP (1) CAST(d.id AS INT) AS id, d.reference, d.statut, CONVERT(CHAR(10), d.date_declaration, 23) AS dateDeclaration
+    FROM conformite.declaration_soupcon d WHERE d.id_alerte = @id ORDER BY CASE WHEN d.statut = N'ANNULEE' THEN 1 ELSE 0 END, d.id DESC;`);
+  const [entete, dossier, operation, autres, total, declaration] = r.recordsets as unknown as Record<string, unknown>[][];
   const a = entete![0];
   if (!a) throw new ErreurMetier(404, 'ALERTE_INCONNUE', 'Alerte introuvable.');
   const op = operation![0];
@@ -179,6 +184,7 @@ export async function fiche(ex: Executant, l: Lecteur, id: number) {
     operation: op ? { ...op, montant: Number(op.montant) } : null,
     dossier: dossier!,
     autresAlertes: { lignes: autres!, total: Math.max(0, Number(total![0]!.n) - 1) },
+    declaration: (declaration![0] ?? null) as { id: number; reference: string; statut: string; dateDeclaration: string | null } | null,
   };
 }
 
@@ -195,12 +201,15 @@ async function lireVerrou(tx: sql.Transaction, id: number): Promise<EtatAlerte> 
 
 const close = (s: StatutAlerte) => s === 'CLASSEE' || s === 'DECLAREE';
 
-async function tracer(tx: sql.Transaction, auteur: Auteur, idAlerte: number, action: string, commentaire: string | null, decision: string | null = null) {
+async function tracer(
+  tx: sql.Transaction, auteur: Auteur, idAlerte: number, action: string, commentaire: string | null, decision: string | null = null,
+  idDocument: number | null = null,
+) {
   await requete(tx).input('a', sql.BigInt, idAlerte).input('action', sql.NVarChar(32), action)
     .input('commentaire', sql.NVarChar(sql.MAX), commentaire).input('decision', sql.NVarChar(32), decision)
-    .input('u', sql.BigInt, exigerUtilisateur(auteur)).query(`
-      INSERT INTO conformite.alerte_traitement (id_alerte, action, commentaire, decision, utilisateur)
-      VALUES (@a, @action, @commentaire, @decision, @u)`);
+    .input('doc', sql.BigInt, idDocument).input('u', sql.BigInt, exigerUtilisateur(auteur)).query(`
+      INSERT INTO conformite.alerte_traitement (id_alerte, action, commentaire, decision, id_document, utilisateur)
+      VALUES (@a, @action, @commentaire, @decision, @doc, @u)`);
 }
 
 async function poser(tx: sql.Transaction, auteur: Auteur, id: number, statut: StatutAlerte, affecteA: number | null) {
@@ -263,6 +272,24 @@ export async function analyser(tx: sql.Transaction, auteur: Auteur, id: number, 
   await tracer(tx, auteur, id, 'ANALYSE', note);
   await journaliser(tx, auteur, id, 'ALERTE_LABFT_ANALYSEE', {});
   return { id, statut: 'EN_ANALYSE' as const };
+}
+
+/** Pièce versée au dossier (relevé, justificatif, échange avec le client…), aux mêmes conditions qu'une note d'analyse. */
+export async function verserPiece(
+  tx: sql.Transaction, auteur: Auteur, depot: Depot, id: number, m: { nomFichier: string; observations: string | null }, contenu: Buffer,
+) {
+  const moi = exigerUtilisateur(auteur);
+  const a = await lireVerrou(tx, id);
+  if (close(a.statut)) throw new ErreurMetier(409, 'ALERTE_CLOSE', 'L’alerte est close : rouvrez-la pour compléter son dossier.');
+  if (a.affecteA !== null && a.affecteA !== moi) {
+    throw new ErreurMetier(403, 'ALERTE_AFFECTEE_AILLEURS', 'L’alerte est confiée à une autre personne : elle seule complète son dossier, sauf à vous la confier.');
+  }
+  const p = await deposerConfidentiel(tx, auteur, depot, { typeEntite: 'ALERTE_LABFT', idEntite: id, ...m }, contenu);
+  if (a.affecteA === null) await tracer(tx, auteur, id, 'AFFECTATION', 'Prise en charge');
+  await poser(tx, auteur, id, 'EN_ANALYSE', moi);
+  await tracer(tx, auteur, id, 'PIECE', m.observations ?? p.nom, null, p.id);
+  await journaliser(tx, auteur, id, 'ALERTE_LABFT_PIECE', { document: p.id, nom: p.nom });
+  return { id, idDocument: p.id, nom: p.nom, statut: 'EN_ANALYSE' as const };
 }
 
 /** Classement sans suite ou déclaration de soupçon : la décision clôt l'alerte. */

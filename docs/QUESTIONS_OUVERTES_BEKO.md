@@ -1005,6 +1005,10 @@ _Conséquence._ La base porte le catalogue et les seuils par défaut (`referenti
 
 _Reste à faire._ Confirmer les seuils par défaut ; dire d'où viennent les listes PPE et sanctions ; valider qui signe une déclaration de soupçon.
 
+**Mise à jour du 15 décembre 2026 — familles du catalogue et règles désactivées.** Le chargement rangeait les 144 règles dans la dernière famille de l'annexe (§ 2.4.16) : `parse-annexe-technique.py` les rattache désormais au § 2.4.n qui les précède (16 familles, effectifs conformes au tableau récapitulatif de l'annexe) et corrige les bases déjà chargées. L'écran Administration › Alertes liste aussi les règles désactivées, qu'il ne montrait plus, pour pouvoir les réactiver.
+
+_Limite._ Le catalogue est paramétrable (activation, destinataires, seuils), pas extensible depuis l'écran : une règle ALR n'a d'effet que si le code de l'application la déclenche. Une quarantaine des 144 règles sont branchées à ce jour ; les autres s'activeront avec les fonctions qu'elles surveillent. Une alerte nouvelle, hors annexe, demande un développement ; les scénarios LAB-FT, eux, se règlent par seuil, période et nombre d'opérations.
+
 ### Q-18 — Alertes adressées à une messagerie Gmail extérieure à BEKO (A)
 
 **Constat.** Deux paramètres d'Atlantis, dont celui des alertes LAB-FT, désignent comme destinataire une adresse Gmail au nom de l'éditeur d'Atlantis.
@@ -2677,12 +2681,12 @@ _Suite, 8 décembre 2026 : les relevés et la facture sont livrés (Q-76) ; la q
 8. **Traitement.** Une alerte se confie à une personne qui porte le droit de traiter ; elle seule l’analyse et décide (classement sans suite ou déclaration de soupçon), sauf à se la faire confier. Une alerte nouvelle est prise en charge par la première personne qui y verse une note. Une alerte close se rouvre avec un motif. Le classement groupé (Q-16) ne touche que des alertes ouvertes que personne d’autre n’a prises en charge.
 9. **Dates.** Les scénarios de l’annexe valent depuis le 25 novembre 2026. La base de recette, ouverte sur la séance du 16 novembre, ne lève donc encore aucune alerte : ce sera le cas dès que les séances auront rattrapé la date.
 
-**Pas encore fait.** Pièces jointes au dossier ; fiche de déclaration de soupçon à l’ANIF (table `conformite.declaration_soupcon`) ; états LAB-FT. La surveillance, l’interdiction d’opérer, les listes et le filtrage sont livrés le 13 décembre 2026 (Q-92).
+**Depuis.** La surveillance, l’interdiction d’opérer, les listes et le filtrage sont livrés le 13 décembre 2026 (Q-92), comme les historiques des transactions (Q-93) ; les pièces du dossier d’alerte et la déclaration de soupçon à l’ANIF le 14 décembre 2026 (Q-94) ; le même jour, les règles attachées au client s’appliquent à toute opération, et les états LAB-FT sont livrés (Q-95). La question 2 n’est plus ouverte que pour les scénarios chiffrés.
 
 **Questions.**
 
 1. « Plus de 3 opérations » : faut-il compter la quatrième, comme ici, ou dès la troisième ?
-2. Faut-il surveiller aussi les flux d’espèces des ordres de bourse, souscriptions et virements internes ?
+2. Faut-il appliquer aussi les scénarios chiffrés (seuil, fractionnement) aux flux d’espèces des ordres de bourse, souscriptions et virements internes ? Les règles attachées au client s’y appliquent depuis le 14 décembre 2026 (Q-95).
 3. Une déclaration de soupçon doit-elle être validée par une seconde personne (Q-17 : « qui signe une déclaration ») ?
 
 **Proposition.** Garder ces choix pour la recette ; le responsable conformité classe d’abord les 34 alertes reprises dont l’objet a été annulé, avec un motif écrit.
@@ -2714,13 +2718,13 @@ _Suite, 8 décembre 2026 : les relevés et la facture sont livrés (Q-76) ; la q
 2. **Où.** À la saisie et à la dernière validation des mouvements d’espèces, des virements internes (émetteur et bénéficiaires) et des opérations de titres ; à la saisie seulement pour les ordres de bourse (un ordre déjà transmis suit son cours).
 3. **Message.** Le refus dit que le client est interdit d’opérer sur décision de la conformité, sans en donner le motif ; personne n’est prévenu, et le client non plus.
 4. **Dates.** En jours de séance, bornes comprises ; une mesure commence au plus tôt à la séance ouverte. Lever met fin à la mesure la veille de la séance ; une mesure qui n’a pas encore commencé est retirée, le journal d’audit en garde la trace.
-5. **Surveillance.** Une seule en cours par client ; chaque mouvement d’espèces validé lève une alerte « Opération d’un client sous surveillance », signalée par la règle ALR-108 (opération sur un compte sensible) aux destinataires de cette règle (Conformité). Les opérations de titres ne lèvent pas encore d’alerte, comme les autres scénarios (Q-90, question 2).
-6. **Juridiction à risque (ALR-111).** Un client dont la nationalité, le pays de résidence, une adresse, ou la provenance ou la destination des fonds est un pays à risque en vigueur lève une alerte à chaque mouvement d’espèces validé. Les fonctions et secteurs à risque se saisissent, mais ne lèvent rien encore.
+5. **Surveillance.** Une seule en cours par client ; chaque mouvement d’espèces validé lève une alerte « Opération d’un client sous surveillance », signalée par la règle ALR-108 (opération sur un compte sensible) aux destinataires de cette règle (Conformité). Depuis le 14 décembre 2026, toute opération validée du client, titres compris, en lève une (Q-95).
+6. **Juridiction à risque (ALR-111).** Un client dont la nationalité, le pays de résidence, une adresse, ou la provenance ou la destination des fonds est un pays à risque en vigueur lève une alerte à chaque opération validée (mouvement d’espèces seulement jusqu’au 14 décembre 2026, Q-95). Les fonctions et secteurs à risque se saisissent et désignent les clients concernés (profession et secteur déclarés), mais ne lèvent pas encore d’alerte. L’écran donne, pour chaque élément, les clients actifs qu’il touche.
 7. **Filtrage des noms.** Fait par l’application, sans fournisseur externe : noms sans accents, ponctuation, civilités ni formes juridiques ; mots comparés deux à deux (Jaro-Winkler), quel que soit leur ordre ; un seul mot ne suffit pas face à un nom de plusieurs mots. Seuil de 85 % (ALR-103). Seuls les noms des clients (et nom de jeune fille) sont filtrés, pas les mandataires, dirigeants ni bénéficiaires effectifs.
 8. **Quand.** À l’envoi d’une demande d’ouverture, à chaque ajout ou modification d’un inscrit, à chaque nouvelle version ou réactivation d’une liste, et à la demande (« Filtrer tous les clients »). L’historique garde chaque client filtré à l’entrée en relation ou à la demande ; pour une mise à jour de liste, seuls les clients signalés.
 9. **Décision.** Une personne qui traite les alertes confirme ou écarte, avec une justification. Confirmée sur une liste de sanctions : interdiction de toute opération (gel) ; sur une liste PPE : client déclaré PPE ; sur la liste interne : surveillance. Écartée : ce nom de cette liste n’est plus signalé pour ce client, même dans les versions suivantes.
 10. **Ouverture de compte.** Pas d’avis favorable ni de validation tant qu’une correspondance attend ; refus définitif si le client est confirmé sur une liste de sanctions.
-11. **Listes.** Une version active par code ; un import remplace la liste entière et est refusé si une seule ligne est illisible. Un inscrit ne s’efface pas : il se radie à une date.
+11. **Listes.** Une version active par code ; le premier fichier remplit la liste créée vide (on peut le joindre à la création), chaque fichier suivant en fait une nouvelle version datée qui remplace la liste entière ; un fichier est refusé si une seule ligne est illisible. Un modèle CSV se télécharge depuis l’écran. Un inscrit ne s’efface pas : il se radie à une date.
 12. **Droits.** `CONFORMITE.SURVEILLANCE.GERER` et `CONFORMITE.LISTES.GERER` au profil Conformité ; la consultation suit `CONFORMITE.ALERTES.CONSULTER`, la décision sur une correspondance `CONFORMITE.ALERTES.TRAITER`.
 
 **Questions.**
@@ -2731,6 +2735,123 @@ _Suite, 8 décembre 2026 : les relevés et la facture sont livrés (Q-76) ; la q
 4. Un ordre de bourse déjà transmis doit-il être annulé quand son client est interdit d’opérer ?
 
 **Proposition.** Garder ces choix pour la recette ; la conformité crée ses listes et les charge par import, puis lance un filtrage de toute la clientèle.
+
+### Q-93 — Historiques des transactions LAB-FT (F)
+
+**Constat.** Livrés le 13 décembre 2026 : Conformité › Historiques des transactions (`conformite/historiques.ts`, routes `/api/conformite/historiques/*`), les cinq écrans « historiques transactions » d’Atlantis. Aucune migration : la consultation suit le droit `CONFORMITE.ALERTES.CONSULTER`.
+
+**Choix faits en attendant.**
+
+1. **Opérations retenues.** Validées, non extournées ; les extournes elles-mêmes sont écartées. Le lecteur ne voit que les comptes de son périmètre.
+2. **Ventes.** Vente de titres (`VTT`, `VTT_NC`), rachats de parts et de produits financiers (`RFCP`, `RPRO`), vente matière. Les remboursements à l’échéance, les réductions de capital et les successions ne sont pas des ventes.
+3. **Achats.** Achats (`ACH`, `ACH_NC`), souscriptions (`SOUS`, `SFCP`, `SPRO`, souscription matière), au montant brut.
+4. **Moins-value.** Prix de vente inférieur au CMP du client. Le CMP est celui noté sur la transaction à sa validation ; pour les ventes reprises d’Atlantis, qui n’en portent pas, il est estimé par la moyenne pondérée des entrées valorisées du titre sur le compte avant la vente, et l’écran le dit. Trois ventes d’obligations reprises paraissent ainsi en moins-value (vendues à 96,50 % du nominal, souscrites au pair).
+5. **Vente dans un délai.** Dernière entrée des titres vendus sur le même compte (achat, souscription, transfert reçu…) au plus le nombre de jours indiqué avant la vente, 30 par défaut. La reprise d’Atlantis n’est pas une entrée.
+6. **Apports et retraits.** Apports (`APL`) et retraits (`RTL`) de liquidités, comme le journal des mouvements ; les virements entre comptes n’y sont pas.
+7. **Cumuls.** Par client et par devise sur la période ; un client paraît quand ses apports ou ses retraits cumulés atteignent le montant.
+8. **Valeurs par défaut.** Les trois derniers mois jusqu’à la séance ouverte ; pour les achats, apports et cumuls, le seuil déclaratif du scénario `LABFT_SEUIL_DECLARATIF` (celui en vigueur, à défaut le dernier fixé). Un montant de 0 montre tout.
+9. **Export.** CSV de tout l’historique filtré (10 000 lignes au plus), tracé au journal d’audit (`HISTORIQUE_LABFT_EXPORTE`).
+
+**Questions.**
+
+1. Une ligne d’historique doit-elle pouvoir ouvrir une alerte dans la corbeille (alerte manuelle) ?
+2. Faut-il compter les virements entre comptes parmi les apports et retraits, et les remboursements à l’échéance parmi les ventes ?
+3. Quel délai et quels montants la conformité veut-elle par défaut, s’ils diffèrent du seuil déclaratif ?
+
+**Proposition.** Garder ces choix pour la recette.
+
+### Q-94 — Pièces du dossier d’alerte et déclaration de soupçon à l’ANIF (F)
+
+**Constat.** Livrés le 14 décembre 2026 : pièces jointes dans la fiche d’alerte de la corbeille, et Conformité › Déclarations de soupçon (`conformite/declarations.ts`, routes `/api/conformite/declarations*`, `migration/etl/78_declarations_soupcon_beko.sql`). Atlantis ne gardait aucune déclaration : rien n’est repris. La table `conformite.declaration_soupcon` existait depuis le modèle v2, vide.
+
+**Choix faits en attendant.**
+
+1. **Naissance.** Décider « déclarer le soupçon » sur une alerte la clôt et ouvre une déclaration en brouillon, numérotée `DS-AAAA-NNNNNN`, dont l’exposé reprend le motif de la décision. Une alerte sans client ne se déclare pas. Une alerte n’a qu’une déclaration non annulée ; rouverte après une déclaration transmise, elle se classe, et les faits nouveaux se versent en pièces à la déclaration existante.
+2. **Destinataire.** L’ANIF seulement. L’application produit la fiche (PDF) : déclarant, personne visée (identité, pièce, adresse, comptes, PPE), opération en cause, exposé des faits, autres alertes du client, signature. Elle ne l’envoie pas : la conformité la transmet par le canal de l’ANIF, puis saisit la date d’envoi.
+3. **Rédaction.** L’exposé se modifie tant que la déclaration est en brouillon ; la transmission exige 50 caractères au moins et une date qui n’est pas future. Toute personne qui porte le droit de traiter les alertes rédige et transmet ; il n’y a pas encore de seconde validation (Q-90, question 3).
+4. **Transmission.** La fiche définitive est archivée avec son empreinte, rattachée à la déclaration et versée au dossier de l’alerte. Une déclaration transmise ne change plus et ne s’annule pas ; on y verse encore des pièces (accusé de réception, réquisitions de l’ANIF).
+5. **Annulation.** Un brouillon s’annule avec un motif : l’alerte est rouverte et repart en analyse chez la personne qui annule. Rouvrir une alerte annule de même son brouillon.
+6. **Pièces du dossier d’alerte.** Versées tant que l’alerte est ouverte, par la personne qui en est chargée (ou qui la prend en charge en versant la première pièce) ; le texte saisi accompagne la pièce. Mêmes formats et même contrôle de signature que les autres pièces.
+7. **Confidentialité.** Pièces d’alerte et de déclaration servies par les seules routes de la conformité, au droit `CONFORMITE.ALERTES.CONSULTER` ; elles n’apparaissent ni dans la fiche du client ni dans les documents généraux. Chaque téléchargement est tracé au journal d’audit.
+
+**Questions.**
+
+1. Quelle forme l’ANIF attend-elle (formulaire réglementaire, portail, courrier) ? La fiche doit-elle reprendre un modèle officiel ?
+2. Qui signe la déclaration (responsable conformité, directeur général) et faut-il une seconde validation avant la transmission ?
+3. Faut-il suivre les suites données par l’ANIF (réquisition, gel, classement) dans la déclaration ?
+
+**Proposition.** Garder ces choix pour la recette ; le responsable conformité fournit le modèle de l’ANIF s’il en existe un.
+
+### Q-95 — Règles LAB-FT sur toute opération, initiés, relance des déclarations, états LAB-FT (F)
+
+**Constat.** Livrés le 14 décembre 2026 : `conformite/scenarios.ts` (`surveillerOperation`), `conformite/inities.ts`, Conformité › Listes et filtrage › Registre des initiés, relance ALR-114 dans `tenue/alertesEcheance.ts`, quatre états LAB-FT (`reporting/etatsLabFt.ts`, `migration/etl/79_vigilance_operations_etats_labft_beko.sql`). Atlantis avait les règles ALR-108, ALR-112 et ALR-113 au catalogue sans les appliquer ; le registre des initiés (`conformite.initie`) existait vide dans le modèle v2.
+
+**Choix faits en attendant.**
+
+1. **Règles attachées au client ou au compte.** Client PPE (ALR-104), sous surveillance (ALR-108), lié à une juridiction à risque (ALR-111), compte sensible (ALR-108), compte du personnel (ALR-113), initié du titre (ALR-112). Elles s’appliquent à la dernière validation de **toute** opération d’un client : mouvement d’espèces, virement interne, opération de titres (achat, vente, souscription, transfert, nantissement, placement, succession…) et exécution d’un ordre. Les scénarios chiffrés (seuil, fractionnement, compte dormant) restent aux seuls mouvements d’espèces du back office.
+2. **Parties.** Le titulaire du compte de l’opération et, pour un virement interne, chaque bénéficiaire : une alerte par partie concernée et par règle.
+3. **Exclus.** Frais, revenus, intérêts, événements sur titres et extournes : ils ne sont pas le fait du client.
+4. **Compte sensible et compte du personnel.** Lus sur le compte titres (`compte_sensible`, `compte_personnel`, repris d’Atlantis : 2 et 11 comptes). Le compte sensible passe par ALR-108, la règle d’Atlantis « opération sur un compte sensible », comme la surveillance (Q-92).
+5. **Initiés.** Un client est inscrit pour un titre, avec sa fonction, sur une période en jours de séance ; deux inscriptions du même client sur le même titre ne se chevauchent pas. L’inscription ne s’efface pas : elle se termine à une date, avec un motif tracé au journal d’audit.
+6. **Destinataires.** Ceux de la règle : Conformité pour ALR-108, ALR-111 et ALR-113 ; Conformité et Direction pour ALR-104, ALR-112 et ALR-114.
+7. **Relance des déclarations (ALR-114).** Le balayage quotidien signale une déclaration restée en brouillon plus d’un jour ouvré après son ouverture, une fois.
+8. **États LAB-FT** (domaine « LAB-FT » de la bibliothèque) : registre des alertes, synthèse par type, registre des déclarations de soupçon, mesures de vigilance en cours (surveillances, interdictions, initiés). Réservés au droit `CONFORMITE.ALERTES.CONSULTER`, jamais envoyés par courriel, marqués confidentiels.
+
+**Questions.**
+
+1. Un compte sensible doit-il garder ALR-108, ou recevoir sa propre règle ?
+2. Qui tient le registre des initiés (conformité, direction juridique), et les émetteurs le transmettent-ils ?
+3. Le délai d’un jour ouvré pour transmettre une déclaration convient-il ?
+4. Les fonctions et secteurs à risque doivent-ils aussi lever une alerte à chaque opération ?
+
+**Proposition.** Garder ces choix pour la recette ; la conformité complète le registre des initiés et marque les comptes sensibles.
+
+### Q-96 — Import des schémas comptables et affectations par axe (F)
+
+**Constat.** Livrés le 14 décembre 2026 : Comptabilité › Schémas (Exporter, Importer) et Comptabilité › Affectations (`compta/importSchemas.ts`, `compta/affectations.ts`, `migration/etl/80_affectations_comptables_beko.sql`). Atlantis avait les écrans d’affectation par type de personne, type de titre, catégorie de titre et société, sans aucun compte affecté : rien n’est repris. La table `compta.affectation_comptable` ne disait pas quelle ligne du schéma une affectation remplace : la colonne `composante` est ajoutée.
+
+**Choix faits en attendant.**
+
+1. **Ce que remplace une affectation.** Le compte des lignes du schéma qui portent sa composante (montant du client, commission, commission du marché, TVA, IRCM, charge, marge, revenu), pour toute opération du type de personne, ou sur un titre du type, de la catégorie comptable ou de la société émettrice affectés. La trésorerie reste à l’axe BANQUE (Q-41).
+2. **Précédence.** Société émettrice, puis catégorie comptable, puis type de titre, puis type de personne ; à axe égal, l’affectation propre à la résidence du client (résidents ou non-résidents) avant celle qui vaut pour tous. Sans affectation : le compte non résident du schéma s’il y en a un, sinon son compte.
+3. **Dates.** Une affectation commence au plus tôt le jour de la séance ouverte ; elle remplace la précédente de même clé (axe, valeur, résidence, composante) la veille, ou la corrige si elle part du même jour. Elle se termine au plus tôt la veille de la séance. Les pièces passées gardent leur compte.
+4. **Catégorie comptable de titre.** Aucun titre n’en porte encore (`referentiel.titre.categorie_titre` vide) : l’axe ne joue qu’une fois les titres classés.
+5. **Import des schémas.** CSV à colonnes `type_operation;journal;date_debut;libelle;sens;composante;compte;compte_non_resident;libelle_ligne`, une ligne par ligne de schéma ; les lignes d’un même type forment une version datée, soumise aux règles de la saisie (période ouverte, après la dernière pièce du type). Le fichier passe en entier ou pas du tout, avec la liste des fautes. L’export des schémas en vigueur sert de modèle. L’import est tracé au journal d’audit.
+6. **Droits.** `COMPTA.PARAMETRER` pour importer et affecter ; `COMPTA.CONSULTER` pour voir et exporter.
+
+**Questions.**
+
+1. Quels comptes BEKO distingue-t-elle par axe dans Sage (comptes clients PP et PM, produits par type de titre, comptes d’émetteurs) ?
+2. La précédence (société avant catégorie, avant type de titre, avant type de personne) convient-elle ?
+3. Qui classe les titres par catégorie comptable ?
+
+**Proposition.** La comptabilité exporte les schémas, les complète avec ses comptes de Sage et les réimporte ; elle saisit les affectations dont elle a besoin.
+
+### Q-97 — Pricing et courbe des taux (F)
+
+**Constat.** Livrés le 14 décembre 2026 : écran Bourse › Pricing et courbe des taux (`valorisation/pricing.ts`, service de calcul `app/simulation`, `migration/etl/81_pricing_courbe_beko.sql`). Atlantis n'avait pas de pricing : rien n'est repris. Les cours des obligations repris d'Atlantis sont presque tous au pair (10 000 pour 10 000 de nominal) et aucun n'est validé : la courbe tirée de ces cours suit les taux faciaux (environ 6,3 % à 3 mois, 8,1 % à 10 ans à la séance ouverte le 15 décembre 2026, 104 points retenus sur 115, écart-type des résidus 0,95 point ; 116 prix théoriques, dont 10 à plus de 3 % du cours).
+
+**Choix faits en attendant.**
+
+1. **Points de la courbe.** Le rendement actuariel de chaque obligation vivante cotée à la séance, au prix plein (cours de clôture + coupon couru brut), en fonction de sa maturité résiduelle. Le cours est pris tel quel : celui d'une obligation amortie porte sur le nominal restant (les cinq obligations à amortissement constant entamées cotées le 13 novembre 2026 le montrent, EOBDE à 4 000 pour 4 000 restants), comme le compte déjà la valorisation des portefeuilles. Une première version ramenait le cours au nominal restant : ces titres sortaient de la courbe avec des rendements aberrants, et la moitié des écarts au marché en venaient ; corrigé le 15 décembre 2026. Les titres à moins de 3 mois et les rendements hors 0–25 % partent écartés ; l'utilisateur écarte, pondère ou corrige un taux (résultat d'adjudication), et la correction est tracée.
+2. **Modèle.** Nelson-Siegel par défaut, Svensson au choix ; moindres carrés pondérés sur les rendements (pas sur les prix). Le prix théorique actualise chaque flux de l'échéancier validé au taux de la courbe à sa date, plus l'écart de l'émetteur, en composition annuelle ; c'est l'approximation usuelle des banques centrales de la sous-région, la courbe étant estimée sur des rendements actuariels et non sur des taux zéro-coupon. Le calibrage ne retient que des paramètres plausibles : β0 et taux instantané β0 + β1 entre 0 et 50 %, bosses |β2|, |β3| d'au plus 20 %, τ au moins deux fois la plus courte maturité retenue, et pour Svensson τ2 au moins trois fois τ. Sans ces bornes, Svensson passait par les points avec des bêtas énormes qui se compensaient (β1 = −563 %, puis deux bosses de ±40 %) et une courbe effondrée à court terme (1 % à trois mois). Avec elles, sur les cotations de novembre 2026, Svensson n'ajuste pas mieux que Nelson-Siegel (93 contre 95 pb) et β3 bute sur sa borne : l'écran le signale ; Nelson-Siegel reste la méthode par défaut.
+3. **Une courbe par date et par type.** Un seul type pour l'instant, `SOUVERAIN_CEMAC` (liste `TYPE_COURBE`) ; les titres d'un État se distinguent par l'écart de leur émetteur (Écarts d'émetteur, daté, au plus tôt la séance ouverte).
+4. **Contrôles.** Calibrage non convergent : ALR-083, la courbe ne peut pas être validée, la dernière courbe validée reste en vigueur. Variation d'un paramètre de plus de deux écarts-types de ses variations sur les trente dernières courbes validées (RGM-128) : ALR-082, la validation demande une confirmation ; tant que l'historique compte moins de cinq variations, seuils fixes (50 pb pour β0, 100 pb pour β1 à β3, moitié de la valeur précédente pour τ). Écart entre cours et prix théorique pied de coupon de plus de 3 % (seuil lu dans `parametres.seuil` d'ALR-081 s'il est renseigné) : une alerte ALR-081 par calcul, qui cite les titres.
+5. **Validation à quatre yeux.** Le gérant ou le middle office calcule ; une autre personne du middle office valide la courbe, puis les prix. Un prix saisi (adjudication, prix communiqué) suit la même validation ; le prix validé d'un titre pour une séance remplace le précédent, rejeté. Droits `REFERENTIEL.PRICING.CONSULTER`, `CALCULER`, `VALIDER`.
+6. **Unités.** Taux, paramètres, écarts d'émetteur et écarts au marché en fractions (0,065 pour 6,5 %) ; prix par titre, dans la devise du titre ; coupon couru brut d'IRCM, compté jusqu'à la date de calcul.
+7. **Calcul à la demande.** La courbe et les prix se calculent depuis l'écran, pas par une tâche du serveur : le service de calcul n'est pas déployé en ligne (Q-91). Tant qu'aucune courbe n'est enregistrée pour la séance, ou dès que les points sont modifiés, l'écran montre un aperçu calibré sans rien enregistrer (`POST /api/pricing/courbes/apercu`, droit de consultation) : chacun voit la courbe du jour, seul l'enregistrement la soumet à validation.
+8. **Hiérarchie des prix (RGM-073), branchée le 15 décembre 2026.** La valorisation (portefeuille SDB, fiche et synthèse du compte, photographie de clôture, relevés et espace client qui la lisent, assiette des droits de garde) prend, pour une obligation, le dernier cours validé ou le prix théorique validé (pied de coupon, le coupon couru s'ajoutant comme pour un cours) s'il est plus récent ; à la même séance, le cours l'emporte ; à défaut des deux, la règle d'Atlantis (nominal restant, prix de souscription). Le CDC dit « cours de la séance, à défaut prix théorique, à défaut dernier cours connu » : lu au pied de la lettre, un prix théorique ancien passerait avant un cours de la veille ; le plus récent l'emporte donc. La source « Théorique » s'affiche sur la ligne. Les écrans d'ordres, de cotation, de transfert et de nantissement gardent le cours de marché comme référence.
+9. **Échéanciers qui ne remboursent pas le nominal.** Les six obligations à annuités constantes (ACS) et une obligation in fine reprises d'Atlantis ont un échéancier dont la somme des remboursements reste en deçà du nominal (le capital de la dernière échéance manque : ECMR 23/29 garde 49,8 milliards restants après sa dernière échéance). Leurs flux ne permettent pas de les pricer : elles sont écartées de la courbe et des prix, et listées à l'écran, jusqu'à ce que leur échéancier soit complété.
+
+**Questions.**
+
+1. Les cours des obligations amorties portent-ils bien sur le nominal restant (ce que montrent les cours repris et ce que retiennent la valorisation et le pricing) ?
+2. Quelles sources de taux faut-il ajouter aux cotations : résultats d'adjudication de la BEAC, cotations BRVM ? Faut-il une courbe UEMOA ?
+3. Le seuil d'écart de 3 % et les seuils de variation des paramètres conviennent-ils ?
+4. Les BTA (moins d'un an, sans coupon) doivent-ils entrer dans la courbe pour fixer le court terme ?
+5. Les échéanciers des obligations ACS doivent-ils être complétés dans Atlantis avant la reprise finale, ou dans la nouvelle application (Référentiel › Instruments) ?
+
+**Proposition.** Le middle office calcule et valide la courbe chaque jour de séance, après la validation des cours ; il saisit les écarts des émetteurs autres que les États de référence.
 
 ---
 

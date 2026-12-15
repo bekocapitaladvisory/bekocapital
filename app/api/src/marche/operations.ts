@@ -1,3 +1,4 @@
+import { surveillerOperation } from '../conformite/scenarios.js';
 import { controlerInterdiction, controlerInterdictionOperation } from '../conformite/surveillance.js';
 import { requete, sql, type Executant } from '../db.js';
 import { ErreurMetier, refusAlerte } from '../erreurs.js';
@@ -186,7 +187,10 @@ export async function validerNiveau(tx: sql.Transaction, auteur: Auteur, ids: nu
         SET statut = N'VALIDEE', valide_par = @u, valide_le = SYSUTCDATETIME(), modifie_le = SYSUTCDATETIME(), modifie_par = @auteur
         WHERE id_operation = @op AND niveau = @niveau`);
   }
-  if (dernier) for (const id of ids) await controlerInterdictionOperation(tx, id);
+  if (dernier) {
+    for (const id of ids) await controlerInterdictionOperation(tx, id);
+    for (const id of ids) await surveillerOperation(tx, auteur, id);
+  }
   return { dernier, niveau: niveauSigne };
 }
 

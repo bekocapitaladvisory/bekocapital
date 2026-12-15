@@ -34,6 +34,8 @@ import Comptabilite from './pages/comptabilite/Comptabilite';
 import CorbeilleAlertes from './pages/conformite/CorbeilleAlertes';
 import ListesFiltrage from './pages/conformite/ListesFiltrage';
 import SurveillanceClients from './pages/conformite/Surveillance';
+import HistoriquesTransactions from './pages/conformite/HistoriquesTransactions';
+import DeclarationsSoupcon from './pages/conformite/DeclarationsSoupcon';
 import OrdresBourse from './pages/bourse/OrdresBourse';
 import Souscriptions from './pages/bourse/Souscriptions';
 import Negociations from './pages/bourse/Negociations';
@@ -43,6 +45,7 @@ import Successions from './pages/operations/Successions';
 import Rapprochements from './pages/portefeuille/Rapprochements';
 import { EVENEMENTS_ECHEANCES, ORDRES_VIREMENT } from './fonctionnalites';
 import Cotation from './pages/referentiel/Cotation';
+import Pricing from './pages/referentiel/Pricing';
 import Instruments from './pages/referentiel/Instruments';
 import TombeesCoupons from './pages/referentiel/TombeesCoupons';
 import Apporteurs from './pages/referentiel/Apporteurs';
@@ -112,10 +115,13 @@ createRoot(document.getElementById('root')!).render(
             <Route path="comptabilite" element={<Protege droit="COMPTA.CONSULTER"><Comptabilite /></Protege>} />
             <Route path="conformite/alertes" element={<Protege droit="CONFORMITE.ALERTES.CONSULTER"><CorbeilleAlertes /></Protege>} />
             <Route path="conformite/surveillance" element={<Protege droit="CONFORMITE.ALERTES.CONSULTER"><SurveillanceClients /></Protege>} />
+            <Route path="conformite/declarations" element={<Protege droit="CONFORMITE.ALERTES.CONSULTER"><DeclarationsSoupcon /></Protege>} />
+            <Route path="conformite/historiques" element={<Protege droit="CONFORMITE.ALERTES.CONSULTER"><HistoriquesTransactions /></Protege>} />
             <Route path="conformite/listes" element={<Protege droit="CONFORMITE.ALERTES.CONSULTER"><ListesFiltrage /></Protege>} />
             <Route path="reporting" element={<Protege droit="REPORTING.CONSULTER"><Bibliotheque /></Protege>} />
             <Route path="mailing" element={<Protege droit="MAILING.CONSULTER"><Mailing /></Protege>} />
             <Route path="cotation" element={<Protege droit="REFERENTIEL.COURS.CONSULTER"><Cotation /></Protege>} />
+            <Route path="pricing" element={<Protege droit="REFERENTIEL.PRICING.CONSULTER"><Pricing /></Protege>} />
             <Route path="instruments" element={<Protege droit="REFERENTIEL.TITRES.CONSULTER"><Instruments /></Protege>} />
             <Route path="tombees" element={<Protege droit="REFERENTIEL.TITRES.CONSULTER"><TombeesCoupons /></Protege>} />
             <Route path="marches" element={<Protege droit={DROITS_MARCHES}><Marches /></Protege>} />

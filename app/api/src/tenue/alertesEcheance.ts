@@ -13,19 +13,23 @@ import { joursFeries } from './seance.js';
  *  - ALR-035 : nantissement dont la fin tombe dans les dix jours (RGM-063) ;
  *  - ALR-036 : nantissement échu, titres toujours nantis ;
  *  - ALR-037 : transfert de titres en attente depuis plus de trois jours ouvrés (RGM-056) ;
- *  - ALR-072 : suspens de rapprochement titres ouvert depuis plus de trois jours ouvrés (EXF-222).
+ *  - ALR-072 : suspens de rapprochement titres ouvert depuis plus de trois jours ouvrés (EXF-222) ;
+ *  - ALR-114 : déclaration de soupçon en brouillon depuis plus d'un jour ouvré (Q-94) — à la conformité et à la
+ *    direction seulement, sans nommer le client.
  * Une alerte n'est levée qu'une fois par objet ; pour un nantissement, une fois par date de fin, si bien qu'une
  * prorogation la fait lever de nouveau à l'approche de la nouvelle date.
  */
 
 export const TRAITEMENT = 'ALERTES_ECHEANCE';
-export const CODES = ['ALR-035', 'ALR-036', 'ALR-037', 'ALR-072'] as const;
+export const CODES = ['ALR-035', 'ALR-036', 'ALR-037', 'ALR-072', 'ALR-114'] as const;
 export type CodeEcheance = (typeof CODES)[number];
 
 /** Motif inscrit dans le journal : distingue ces alertes des refus d'une saisie. */
 const MOTIF = 'SURVEILLANCE_ECHEANCE';
 /** ALR-037 et ALR-072 : ancienneté tolérée, en jours ouvrés. */
 const DELAI_JOURS_OUVRES = 3;
+/** ALR-114 : délai de transmission d'une déclaration de soupçon, en jours ouvrés. */
+const DELAI_DECLARATION = 1;
 const INTERVALLE_MS = 30 * 60_000;
 
 export interface AlerteLevee {
@@ -104,6 +108,20 @@ async function suspensTitresOuverts(ex: sql.Transaction, aujourdhui: string, fer
     });
 }
 
+async function declarationsNonTransmises(ex: sql.Transaction, aujourdhui: string, feries: ReadonlySet<string>): Promise<Cas[]> {
+  const r = await requete(ex).query(`
+    SELECT CAST(id AS INT) AS id, reference, cree_le AS creeLe FROM conformite.declaration_soupcon WHERE statut = N'BROUILLON'`);
+  return (r.recordset as { id: number; reference: string; creeLe: Date }[]).flatMap((d) => {
+    const depuis = jourDe(d.creeLe);
+    const jours = joursOuvresEntre(depuis, aujourdhui, feries);
+    if (jours <= DELAI_DECLARATION) return [];
+    return [{
+      code: 'ALR-114' as const, objet: 'DECLARATION_SOUPCON' as const, id: d.id, numero: d.reference, echeance: null, idCompteTitre: null,
+      message: `Déclaration de soupçon ${d.reference} ouverte le ${enFrancais(depuis)}, toujours à transmettre : ${jours} jours ouvrés.`,
+    }];
+  });
+}
+
 async function clesSignalees(ex: sql.Transaction): Promise<Set<string>> {
   const r = await requete(ex).input('motif', sql.NVarChar(64), MOTIF).query(`
     SELECT JSON_VALUE(detail, '$.cle') AS cle FROM securite.evenement_audit
@@ -117,13 +135,15 @@ export async function balayer(tx: sql.Transaction, aujourdhui: string): Promise<
   const ouverts = await requete(tx).query(`
     SELECT CONVERT(CHAR(10), MIN(d), 23) AS d FROM (
       SELECT MIN(date_operation) AS d FROM marche.transfert_titre WHERE statut = N'EN_ATTENTE'
-      UNION ALL SELECT MIN(CAST(cree_le AS DATE)) FROM tenue.rapprochement_suspens WHERE statut = N'OUVERT' AND id_titre IS NOT NULL) x`);
+      UNION ALL SELECT MIN(CAST(cree_le AS DATE)) FROM tenue.rapprochement_suspens WHERE statut = N'OUVERT' AND id_titre IS NOT NULL
+      UNION ALL SELECT MIN(CAST(cree_le AS DATE)) FROM conformite.declaration_soupcon WHERE statut = N'BROUILLON') x`);
   const plusAncien = (ouverts.recordset[0]?.d as string | null) ?? aujourdhui;
   const feries = new Set((await joursFeries(tx, plusAncien)).keys());
   const cas = [
     ...nantissements,
     ...(await transfertsEnAttente(tx, aujourdhui, feries)),
     ...(await suspensTitresOuverts(tx, aujourdhui, feries)),
+    ...(await declarationsNonTransmises(tx, aujourdhui, feries)),
   ];
   const signalees = await clesSignalees(tx);
   const levees: AlerteLevee[] = [];

@@ -54,7 +54,9 @@ export async function telecharger(chemin: string): Promise<void> {
     const contenu = await reponse.json().catch(() => ({}));
     throw new ErreurApi(reponse.status, contenu.code ?? 'ERREUR', contenu.message ?? 'Erreur inattendue.', contenu.details, contenu);
   }
-  const nom = /filename="([^"]+)"/.exec(reponse.headers.get('Content-Disposition') ?? '')?.[1] ?? 'export.csv';
+  const disposition = reponse.headers.get('Content-Disposition') ?? '';
+  const encode = /filename\*=UTF-8''([^;]+)/.exec(disposition)?.[1];
+  const nom = encode ? decodeURIComponent(encode) : /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'export.csv';
   const url = URL.createObjectURL(await reponse.blob());
   const lien = document.createElement('a');
   lien.href = url;

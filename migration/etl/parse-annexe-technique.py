@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 AUTEUR = "annexe_technique_20261125"
@@ -31,25 +32,13 @@ def esc(s: str) -> str:
     return s.replace("'", "''")
 
 
-def parse_familles(chunk: str) -> list[tuple[str, str]]:
-    familles: list[tuple[str, str]] = []
-    current = "GENERAL"
-    for line in chunk.split("\n"):
-        m = re.match(r"^2\.4\.\d+\s+(.+)$", line.strip())
-        if m:
-            current = re.sub(r"\s+", "_", m.group(1).upper())
-            current = (
-                current.replace("É", "E")
-                .replace("È", "E")
-                .replace("Ê", "E")
-                .replace("À", "A")
-                .replace("Ô", "O")
-                .replace("Î", "I")
-                .replace("Ù", "U")
-                .replace("Ç", "C")
-            )
-            familles.append((current, m.group(1).strip()))
-    return familles
+def sans_ligatures(s: str) -> str:
+    return s.replace("ﬁ", "fi").replace("ﬂ", "fl").replace("ﬀ", "ff")
+
+
+def code_famille(libelle: str) -> str:
+    ascii_ = unicodedata.normalize("NFKD", libelle).encode("ascii", "ignore").decode()
+    return re.sub(r"[^A-Z0-9]+", "_", ascii_.upper()).strip("_")[:64]
 
 
 def _section(text: str, start_pat: str, end_pat: str) -> str:
@@ -60,24 +49,23 @@ def _section(text: str, start_pat: str, end_pat: str) -> str:
     return text[sm.start() : sm.start() + em.start()]
 
 
-def parse_alr(text: str) -> list[dict]:
-    chunk = _section(text, r"2\.4 Catalogue des déclencheurs", r"2\.5 Écran de con.+guration des alertes")
+def parse_alr(text: str) -> tuple[list[dict], list[tuple[str, str, int]]]:
+    """Règles ALR et familles (code, libellé, ordre) : chaque règle appartient au § 2.4.n qui la précède."""
+    chunk = sans_ligatures(_section(text, r"2\.4 Catalogue des déclencheurs", r"2\.5 Écran de con.+guration des alertes"))
+    familles: list[tuple[str, str, int]] = []
     famille_courante = "GENERAL"
-    for line in chunk.split("\n"):
-        m = re.match(r"^2\.4\.\d+\s+(.+)$", line.strip())
-        if m:
-            famille_courante = re.sub(r"\s+", "_", m.group(1).upper())
-            famille_courante = (
-                famille_courante.replace("É", "E")
-                .replace("È", "E")
-                .replace("Ô", "O")
-                .replace("À", "A")
-            )
-
     raw: list[tuple[str, str, str]] = []
     cur_code = cur_text = None
     for line in chunk.split("\n"):
         line = line.strip()
+        m = re.match(r"^2\.4\.(\d+)\s+(.+)$", line)
+        if m:
+            if cur_code:
+                raw.append((cur_code, famille_courante, cur_text or ""))
+                cur_code = cur_text = None
+            famille_courante = code_famille(m.group(2))
+            familles.append((famille_courante, m.group(2).strip(), int(m.group(1))))
+            continue
         if not line or line.startswith("Réf.") or line.startswith("---"):
             continue
         m = re.match(r"^(ALR-\d{3})\s+(.*)", line)
@@ -126,7 +114,7 @@ def parse_alr(text: str) -> list[dict]:
                 "profils": profils,
             }
         )
-    return rows
+    return rows, familles
 
 
 def parse_flx(text: str) -> list[dict]:
@@ -204,7 +192,7 @@ SEGR = [
 ]
 
 
-def gen_sql(alr: list[dict], flx: list[dict]) -> str:
+def gen_sql(alr: list[dict], familles: list[tuple[str, str, int]], flx: list[dict]) -> str:
     lines = [
         "-- Chargement annexe technique BEKO (alertes ALR, flux FLX, modes DET) — généré par parse-annexe-technique.py",
         "USE Beko;",
@@ -274,13 +262,17 @@ def gen_sql(alr: list[dict], flx: list[dict]) -> str:
             f"VALUES (N'NIVEAU_SEGREGATION',N'{code}',N'{esc(lib)}',{ordre},1,N'{AUTEUR}');"
         )
 
-    familles = sorted({r["famille"] for r in alr})
-    for i, fam in enumerate(familles, 1):
-        lib = fam.replace("_", " ").title()
+    lines.append("")
+    lines.append("-- Familles d'alertes (annexe § 2.4.1 à 2.4.16)")
+    for fam, lib, ordre in familles:
         lines.append(
             f"IF NOT EXISTS (SELECT 1 FROM referentiel.liste_valeur WHERE code_domaine=N'FAMILLE_ALERTE' AND code=N'{esc(fam)}') "
             f"INSERT referentiel.liste_valeur (code_domaine,code,libelle,ordre,actif,cree_par) "
-            f"VALUES (N'FAMILLE_ALERTE',N'{esc(fam)}',N'{esc(lib)}',{i},1,N'{AUTEUR}');"
+            f"VALUES (N'FAMILLE_ALERTE',N'{esc(fam)}',N'{esc(lib)}',{ordre},1,N'{AUTEUR}');"
+        )
+        lines.append(
+            f"UPDATE referentiel.liste_valeur SET libelle=N'{esc(lib)}', ordre={ordre} "
+            f"WHERE code_domaine=N'FAMILLE_ALERTE' AND code=N'{esc(fam)}' AND (libelle<>N'{esc(lib)}' OR ordre<>{ordre});"
         )
 
     lines.append("")
@@ -294,6 +286,14 @@ def gen_sql(alr: list[dict], flx: list[dict]) -> str:
             f"N'{r['code']}',N'{esc(r['libelle'])}',N'{esc(r['famille'])}',N'{r['nature']}',N'{esc(r['condition'])}',"
             f"N'{r['criticite']}',N'{esc(r['effet'])}',{r['bloquant']},1,'{DATE_DEBUT}',1,N'{esc(param)}',N'{AUTEUR}');"
         )
+
+    lines.append("")
+    lines.append("-- Rattachement des règles déjà chargées à leur famille (les premiers chargements les mettaient toutes dans la dernière)")
+    lines.append("UPDATE r SET famille = v.famille, modifie_le = SYSUTCDATETIME(), modifie_par = N'" + AUTEUR + "'")
+    lines.append("FROM referentiel.alerte_regle r JOIN (VALUES")
+    lines.append(",\n".join(f" (N'{r['code']}', N'{esc(r['famille'])}')" for r in alr))
+    lines.append(") v(code, famille) ON v.code = r.code")
+    lines.append("WHERE r.famille <> v.famille;")
 
     lines.append("")
     lines.append("-- Destinataires par défaut (profils BEKO)")
@@ -381,18 +381,20 @@ def gen_sql(alr: list[dict], flx: list[dict]) -> str:
 
 def main() -> None:
     text = EXTRACT.read_text(encoding="utf-8")
-    alr = parse_alr(text)
+    alr, familles = parse_alr(text)
     flx = parse_flx(text)
     if len(alr) < 140:
         print(f"Attention : seulement {len(alr)} règles ALR extraites.", file=sys.stderr)
+    if len(familles) != 16:
+        print(f"Attention : {len(familles)} familles d'alertes extraites au lieu de 16.", file=sys.stderr)
     if len(flx) < 30:
         print(f"Attention : seulement {len(flx)} flux FLX extraits.", file=sys.stderr)
     header = (
         "-- 46_annexe_technique_beko.sql — Annexe du 25 novembre 2026 (Q-17, Q-24, Q-33).\n"
         "-- Ne pas modifier le bloc généré : relancer parse-annexe-technique.py après mise à jour du PDF.\n\n"
     )
-    OUT_SQL.write_text(header + gen_sql(alr, flx), encoding="utf-8")
-    print(f"Écrit {OUT_SQL.name} : {len(alr)} ALR, {len(flx)} FLX.")
+    OUT_SQL.write_text(header + gen_sql(alr, familles, flx), encoding="utf-8")
+    print(f"Écrit {OUT_SQL.name} : {len(alr)} ALR en {len(familles)} familles, {len(flx)} FLX.")
 
 
 if __name__ == "__main__":

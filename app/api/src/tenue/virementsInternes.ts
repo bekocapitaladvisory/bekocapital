@@ -1,5 +1,6 @@
 import { TAILLE_PAGE } from '../administration/journal.js';
 import { genererPieceVirementInterne } from '../compta/ecritures.js';
+import { surveillerOperation } from '../conformite/scenarios.js';
 import { controlerInterdiction } from '../conformite/surveillance.js';
 import { requete, sql, type Executant } from '../db.js';
 import { ErreurMetier, refusAlerte } from '../erreurs.js';
@@ -561,6 +562,7 @@ export async function validerVirement(tx: sql.Transaction, auteur: Auteur, l: Le
       SET statut = N'VALIDEE', valide_par = @u, valide_le = SYSUTCDATETIME(), modifie_le = SYSUTCDATETIME(), modifie_par = @auteur
       WHERE id_operation = @op AND niveau = @niveau;
       IF @dernier = 1 UPDATE tenue.operation SET statut = N'VALIDEE', modifie_le = SYSUTCDATETIME(), modifie_par = @auteur WHERE id = @op`);
+  if (dernier) await surveillerOperation(tx, auteur, idOp);
   const designation = `virement interne ${fiche.virement.numero as string}`;
   if (dernier) await annoncerIssue(tx, auteur, 'VIREMENT_INTERNE', id, idOp, 'VALIDEE', { designation });
   else await annoncerEtape(tx, auteur, 'VIREMENT_INTERNE', id, idOp, designation);

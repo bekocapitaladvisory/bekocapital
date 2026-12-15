@@ -397,7 +397,7 @@ SELECT   v.code,
          N'REFERENTIEL',
          v.ordre,
          N'ddl_v2'
-FROM     (VALUES (N'REFERENTIEL', NULL, N'Référentiels', 1), (N'REFERENTIEL.COURS.CONSULTER', N'REFERENTIEL', N'Consulter les cours des séances', 2), (N'REFERENTIEL.COURS.SAISIR', N'REFERENTIEL', N'Saisir et modifier les cours du jour', 3), (N'REFERENTIEL.COURS.VALIDER', N'REFERENTIEL', N'Valider les cours du jour (autre personne que la saisie)', 4)) AS v(code, parent, libelle, ordre)
+FROM     (VALUES (N'REFERENTIEL', NULL, N'Référentiels', 1), (N'REFERENTIEL.COURS.CONSULTER', N'REFERENTIEL', N'Consulter les cours des séances', 2), (N'REFERENTIEL.COURS.SAISIR', N'REFERENTIEL', N'Saisir et modifier les cours du jour', 3), (N'REFERENTIEL.COURS.VALIDER', N'REFERENTIEL', N'Valider les cours du jour (autre personne que la saisie)', 4), (N'REFERENTIEL.PRICING.CONSULTER', N'REFERENTIEL', N'Écran Pricing : courbes des taux, prix théoriques, écarts d''émetteur', 5), (N'REFERENTIEL.PRICING.CALCULER', N'REFERENTIEL', N'Calibrer la courbe, calculer les prix théoriques, saisir un prix, tenir les écarts d''émetteur', 6), (N'REFERENTIEL.PRICING.VALIDER', N'REFERENTIEL', N'Valider ou rejeter une courbe ou un prix théorique (pas les siens)', 7)) AS v(code, parent, libelle, ordre)
 WHERE    NOT EXISTS (SELECT 1
                      FROM   securite.fonctionnalite AS f
                      WHERE  f.code = v.code)
@@ -426,7 +426,22 @@ FROM   (SELECT code AS profil,
                N'REFERENTIEL.COURS.VALIDER'
         UNION ALL
         SELECT N'MIDDLE_OFFICE',
-               N'REFERENTIEL.COURS.VALIDER') AS v
+               N'REFERENTIEL.COURS.VALIDER'
+        UNION ALL
+        SELECT code,
+               N'REFERENTIEL.PRICING.CONSULTER'
+        FROM   securite.profil
+        WHERE  legacy_id_atlantis IS NULL
+               AND extranet = 0
+        UNION ALL
+        SELECT N'GERANT',
+               N'REFERENTIEL.PRICING.CALCULER'
+        UNION ALL
+        SELECT N'MIDDLE_OFFICE',
+               N'REFERENTIEL.PRICING.CALCULER'
+        UNION ALL
+        SELECT N'MIDDLE_OFFICE',
+               N'REFERENTIEL.PRICING.VALIDER') AS v
        INNER JOIN
        securite.profil AS p
        ON p.code = v.profil
@@ -890,7 +905,12 @@ SELECT   v.code,
          N'COMPTA',
          v.ordre,
          N'ddl_v2'
-FROM     (VALUES (N'COMPTA', NULL, N'Comptabilité', 1), (N'COMPTA.BANQUES.GERER', N'COMPTA', N'Relier chaque banque à son compte de trésorerie', 2)) AS v(code, parent, libelle, ordre)
+FROM     (VALUES (N'COMPTA', NULL, N'Comptabilité', 1), (N'COMPTA.BANQUES.GERER', N'COMPTA', N'Relier chaque banque à son compte de trésorerie', 2),
+                 (N'COMPTA.CONSULTER', N'COMPTA', N'Consulter les pièces comptables, le plan de comptes, les journaux, les schémas, les périodes, les exports et les contrôles', 2),
+                 (N'COMPTA.SAISIR', N'COMPTA', N'Saisir, modifier ou supprimer ses pièces manuelles en brouillon, contre-passer une pièce manuelle, préparer ou annuler un lot d''export', 3),
+                 (N'COMPTA.VALIDER', N'COMPTA', N'Valider une pièce manuelle ou un lot d''export préparés par un autre utilisateur', 4),
+                 (N'COMPTA.PARAMETRER', N'COMPTA', N'Tenir le plan de comptes, les journaux et les schémas comptables ; ouvrir un exercice', 5),
+                 (N'COMPTA.CLOTURER', N'COMPTA', N'Clôturer une période comptable ou rouvrir la dernière période clôturée', 6)) AS v(code, parent, libelle, ordre)
 WHERE    NOT EXISTS (SELECT 1
                      FROM   securite.fonctionnalite AS f
                      WHERE  f.code = v.code)
@@ -906,7 +926,57 @@ SELECT p.id,
        f.id,
        1,
        N'ddl_v2'
-FROM   (VALUES (N'COMPTABILITE', N'COMPTA.BANQUES.GERER')) AS v(profil, fonctionnalite)
+FROM   (VALUES (N'COMPTABILITE', N'COMPTA.BANQUES.GERER'), (N'COMPTABILITE', N'COMPTA.CONSULTER'), (N'COMPTABILITE', N'COMPTA.SAISIR'),
+               (N'COMPTABILITE', N'COMPTA.VALIDER'), (N'COMPTABILITE', N'COMPTA.PARAMETRER'), (N'COMPTABILITE', N'COMPTA.CLOTURER'),
+               (N'DIRECTION', N'COMPTA.CONSULTER'), (N'AUDITEUR', N'COMPTA.CONSULTER')) AS v(profil, fonctionnalite)
+       INNER JOIN
+       securite.profil AS p
+       ON p.code = v.profil
+       INNER JOIN
+       securite.fonctionnalite AS f
+       ON f.code = v.fonctionnalite
+WHERE  NOT EXISTS (SELECT 1
+                   FROM   securite.profil_fonctionnalite AS x
+                   WHERE  x.id_profil = p.id
+                          AND x.id_fonctionnalite = f.id);
+
+INSERT INTO securite.fonctionnalite (
+  code,
+  code_parent,
+  libelle,
+  module,
+  ordre,
+  cree_par
+)
+SELECT   v.code,
+         v.parent,
+         v.libelle,
+         N'CONFORMITE',
+         v.ordre,
+         N'ddl_v2'
+FROM     (VALUES (N'CONFORMITE', NULL, N'Conformité', 1),
+                 (N'CONFORMITE.ALERTES.CONSULTER', N'CONFORMITE', N'Consulter la corbeille d''alertes LAB-FT et le dossier d''analyse de chaque alerte', 2),
+                 (N'CONFORMITE.ALERTES.TRAITER', N'CONFORMITE', N'Affecter, analyser, classer ou déclarer une alerte LAB-FT ; rouvrir une alerte close', 3),
+                 (N'CONFORMITE.SURVEILLANCE.GERER', N'CONFORMITE', N'Placer un client sous surveillance, lui interdire d''opérer, lever la surveillance ou l''interdiction', 4),
+                 (N'CONFORMITE.LISTES.GERER', N'CONFORMITE', N'Tenir les listes de sanctions, de PPE et la liste interne, les pays et fonctions à risque ; filtrer les clients', 5)) AS v(code, parent, libelle, ordre)
+WHERE    NOT EXISTS (SELECT 1
+                     FROM   securite.fonctionnalite AS f
+                     WHERE  f.code = v.code)
+ORDER BY v.ordre;
+
+INSERT INTO securite.profil_fonctionnalite (
+  id_profil,
+  id_fonctionnalite,
+  autorise,
+  cree_par
+)
+SELECT p.id,
+       f.id,
+       1,
+       N'ddl_v2'
+FROM   (VALUES (N'CONFORMITE', N'CONFORMITE.ALERTES.CONSULTER'), (N'CONFORMITE', N'CONFORMITE.ALERTES.TRAITER'),
+               (N'CONFORMITE', N'CONFORMITE.SURVEILLANCE.GERER'), (N'CONFORMITE', N'CONFORMITE.LISTES.GERER'),
+               (N'DIRECTION', N'CONFORMITE.ALERTES.CONSULTER'), (N'AUDITEUR', N'CONFORMITE.ALERTES.CONSULTER')) AS v(profil, fonctionnalite)
        INNER JOIN
        securite.profil AS p
        ON p.code = v.profil

@@ -217,9 +217,12 @@ describe.skipIf(!baseDisponible)('vague A sur la base Beko', { timeout: 60_000 }
       await alertes.modifierConfiguration(tx, auteur, cible.id, { valeur: 5_000_000, alerteClient: cible.alerteClient, actif: true });
       const catalogue = await alertes.listerReglesCatalogue(tx, jour);
       expect(catalogue.length).toBeGreaterThan(10);
+      expect(new Set(catalogue.map((r) => r.famille)).size).toBeGreaterThan(10);
       if (catalogue[0]) {
         const actifAvant = catalogue[0].actif;
-        await alertes.basculerRegleCatalogue(tx, auteur, catalogue[0].id, !actifAvant);
+        await alertes.basculerRegleCatalogue(tx, auteur, catalogue[0].id, false);
+        const apres = await alertes.listerReglesCatalogue(tx, jour);
+        expect(apres.find((r) => r.id === catalogue[0]!.id)?.actif).toBe(false);
         await alertes.basculerRegleCatalogue(tx, auteur, catalogue[0].id, actifAvant);
       }
       const scenarios = await alertes.listerScenariosLabFt(tx, jour);

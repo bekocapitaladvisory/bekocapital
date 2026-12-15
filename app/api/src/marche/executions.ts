@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { TAILLE_PAGE } from '../administration/journal.js';
 import { genererPieceOperation } from '../compta/ecritures.js';
+import { surveillerOperation } from '../conformite/scenarios.js';
 import { requete, sql, type Executant } from '../db.js';
 import { ErreurMetier, refusAlerte } from '../erreurs.js';
 import { declencher } from '../noyau/alertes.js';
@@ -422,7 +423,10 @@ export async function validerTransaction(tx: sql.Transaction, auteur: Auteur, l:
   const etapes = await lireEtapes(tx, id);
   const { niveau } = await controlerValideur(tx, idUtilisateur, t.saisiPar, etapes, 'transaction');
   const dernier = !etapes.some((x) => x.statut === 'EN_ATTENTE' && x.niveau > niveau);
-  if (dernier) await denouer(tx, auteur, seance, t);
+  if (dernier) {
+    await denouer(tx, auteur, seance, t);
+    await surveillerOperation(tx, auteur, id);
+  }
   await requete(tx).input('op', sql.BigInt, id).input('niveau', sql.TinyInt, niveau).input('u', sql.BigInt, idUtilisateur)
     .input('auteur', sql.NVarChar(128), auteur.login).query(`
       UPDATE tenue.etape_validation

@@ -237,6 +237,10 @@
   background: var(--amber-50);
   color: var(--amber);
 }
+.source-cours.theorique {
+  background: var(--blue-50);
+  color: var(--blue);
+}
 
 .col-poids {
   min-width: 110px;

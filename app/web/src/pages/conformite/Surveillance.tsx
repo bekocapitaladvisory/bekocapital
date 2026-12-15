@@ -70,7 +70,7 @@ export default function SurveillanceClients() {
         <div className="page-hero">
           <h1>Surveillance des clients</h1>
           <div className="muted">
-            Un client sous surveillance opère normalement : chacune de ses opérations d’espèces validées lève une alerte dans la corbeille.
+            Un client sous surveillance opère normalement : chacune de ses opérations validées, espèces ou titres, lève une alerte dans la corbeille.
             Un client interdit d’opérer voit ses opérations d’espèces et de titres refusées à la saisie comme à la validation, toutes ou
             celles des types choisis ; le guichet n’en connaît pas le motif. Les mesures valent à partir de la séance
             {compteurs ? ` du ${jour(compteurs.jourDeReference)}` : ''}.
@@ -238,7 +238,7 @@ function NouvelleMesure(props: {
           <div className="muted">
             {interdiction
               ? 'Les opérations visées sont refusées à la saisie et à la validation, sans en donner le motif. Les frais, revenus, événements et extournes passent.'
-              : 'Chaque opération d’espèces validée du client lèvera une alerte dans la corbeille de la conformité.'}
+              : 'Chaque opération validée du client, espèces ou titres, lèvera une alerte dans la corbeille de la conformité.'}
           </div>
         </div>
         <div className="modal-body stack">

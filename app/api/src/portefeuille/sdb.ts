@@ -29,7 +29,24 @@ const GROUPES = [
 ];
 
 /** Comment la ligne est valorisée ; affiché pour que l'utilisateur sache d'où vient le prix. */
-export type SourceCours = 'COURS' | 'SOUSCRIPTION' | 'NOMINAL';
+export type SourceCours = 'COURS' | 'THEORIQUE' | 'SOUSCRIPTION' | 'NOMINAL';
+
+/**
+ * Derniers prix connus au jour pour le titre `ti` : cours de clôture validé (dc) et prix théorique validé du pricing
+ * (dt, pied de coupon : le coupon couru s'ajoute à part). Colonnes : dernierCours, dateCours, prixTheorique,
+ * dateTheorique ; `prix` choisit entre les deux (RGM-073).
+ */
+export const DERNIERS_PRIX = (jourParam: string) => `
+    OUTER APPLY (SELECT TOP (1) co.cours_cloture, ${jour('s.date_seance', 'dateCours')}
+                 FROM referentiel.cours_titre co JOIN tenue.seance s ON s.id = co.id_seance
+                 WHERE co.id_titre = ti.id AND co.valide = 1 AND co.cours_cloture > 0 AND s.date_seance <= ${jourParam}
+                   AND (ti.date_cotation IS NULL OR s.date_seance >= ti.date_cotation)
+                 ORDER BY s.date_seance DESC) dc
+    OUTER APPLY (SELECT TOP (1) pt.prix_pied_coupon, ${jour('s.date_seance', 'dateTheorique')}
+                 FROM valorisation.prix_theorique pt JOIN tenue.seance s ON s.id = pt.id_seance
+                 WHERE pt.id_titre = ti.id AND pt.statut = N'VALIDE' AND pt.prix_pied_coupon > 0 AND s.date_seance <= ${jourParam}
+                 ORDER BY s.date_seance DESC) dt`;
+export const COLONNES_PRIX = `dc.cours_cloture AS dernierCours, dc.dateCours, dt.prix_pied_coupon AS prixTheorique, dt.dateTheorique`;
 
 const filtrePerimetre = (p: Perimetre, alias: string) => {
   const { exclus, seuls } = PERIMETRES[p];
@@ -54,6 +71,8 @@ interface LigneBrute {
   coursSouscription: number | null;
   dernierCours: number | null;
   dateCours: string | null;
+  prixTheorique: number | null;
+  dateTheorique: string | null;
   dateFin: string | null;
   echu: number;
   quantite: number;
@@ -63,14 +82,21 @@ interface LigneBrute {
 }
 
 /**
- * Prix unitaire, règle de fn_GetCoursTitre d'Atlantis : un bon au nominal ; un titre coté à son dernier cours validé
- * ; sinon une action à son prix de souscription et une obligation à son nominal restant (tableau d'amortissement).
+ * Prix unitaire, hiérarchie de RGM-073 sur la règle de fn_GetCoursTitre d'Atlantis : un bon au nominal ; le dernier
+ * cours validé d'un titre coté, ou le prix théorique validé s'il est plus récent (à la même séance, le cours
+ * l'emporte) ; sinon une action à son prix de souscription et une obligation à son nominal restant.
  */
 export function prix(
-  l: Pick<LigneBrute, 'typeTitre' | 'valeurNominale' | 'estCote' | 'dernierCours' | 'coursSouscription'>, nominal: number,
+  l: Pick<LigneBrute, 'typeTitre' | 'valeurNominale' | 'estCote' | 'dernierCours' | 'coursSouscription'>
+    & Partial<Pick<LigneBrute, 'dateCours' | 'prixTheorique' | 'dateTheorique'>>,
+  nominal: number,
 ): { cours: number; source: SourceCours } {
   if (l.typeTitre === 'BON') return { cours: l.valeurNominale ?? 0, source: 'NOMINAL' };
-  if (l.estCote && l.dernierCours) return { cours: l.dernierCours, source: 'COURS' };
+  const cours = l.estCote && l.dernierCours ? l.dernierCours : null;
+  if (l.prixTheorique && (cours == null || (l.dateTheorique ?? '') > (l.dateCours ?? ''))) {
+    return { cours: l.prixTheorique, source: 'THEORIQUE' };
+  }
+  if (cours) return { cours, source: 'COURS' };
   if (l.typeTitre === 'OBL') return { cours: nominal, source: 'NOMINAL' };
   if (l.coursSouscription) return { cours: l.coursSouscription, source: 'SOUSCRIPTION' };
   return { cours: nominal, source: 'NOMINAL' };
@@ -92,18 +118,14 @@ export async function portefeuilleSdb(ex: Executant, perimetre: Perimetre, aujou
            ti.est_cote AS estCote, ti.valeur_nominale AS valeurNominale, ti.cours_souscription AS coursSouscription,
            ob.mode_amortissement AS modeAmortissement, ob.type_marche AS typeMarche, ob.periodicite,
            ob.taux_net AS tauxNet, ob.taux_ircm AS tauxIrcm, ${jour('ob.date_jouissance', 'dateJouissance')},
-           dc.cours_cloture AS dernierCours, dc.dateCours,
+           ${COLONNES_PRIX},
            ${jour('COALESCE(ob.date_echeance, ti.date_fin)', 'dateFin')},
            CASE WHEN ti.date_fin < @jour OR ob.date_echeance < @jour OR ob.echue = 1 THEN 1 ELSE 0 END AS echu,
            pos.quantite, pos.disponible, pos.nantie, CAST(pos.comptes AS INT) AS comptes
     FROM pos
     JOIN referentiel.titre ti ON ti.id = pos.id_titre
     LEFT JOIN referentiel.titre_obligataire ob ON ob.id_titre = ti.id
-    OUTER APPLY (SELECT TOP (1) co.cours_cloture, ${jour('s.date_seance', 'dateCours')}
-                 FROM referentiel.cours_titre co JOIN tenue.seance s ON s.id = co.id_seance
-                 WHERE co.id_titre = ti.id AND co.valide = 1 AND co.cours_cloture > 0 AND s.date_seance <= @jour
-                   AND (ti.date_cotation IS NULL OR s.date_seance >= ti.date_cotation)
-                 ORDER BY s.date_seance DESC) dc
+    ${DERNIERS_PRIX('@jour')}
     ORDER BY ti.type_titre, ti.code`);
 
   const brutes = r.recordset as LigneBrute[];
@@ -129,7 +151,7 @@ export async function portefeuilleSdb(ex: Executant, perimetre: Perimetre, aujou
         quantite: Number(l.quantite), disponible: Number(l.disponible), nantie: Number(l.nantie), comptes: l.comptes,
         valeurNominale: nominal, nominalOrigine: l.valeurNominale,
         montant: arrondi(Number(l.quantite) * (nominal ?? 0)),
-        cours, source, dateCours: source === 'COURS' ? l.dateCours : null,
+        cours, source, dateCours: source === 'COURS' ? l.dateCours : source === 'THEORIQUE' ? l.dateTheorique : null,
         interets,
         valorisation: arrondi(Number(l.quantite) * cours + interets),
         poids: 0,
@@ -246,7 +268,7 @@ export async function extraitTitre(ex: Executant, lecteur: Lecteur, idTitre: num
   };
 }
 
-const LIBELLES_SOURCE: Record<SourceCours, string> = { COURS: 'Dernier cours', SOUSCRIPTION: 'Prix de souscription', NOMINAL: 'Nominal' };
+const LIBELLES_SOURCE: Record<SourceCours, string> = { COURS: 'Dernier cours', THEORIQUE: 'Prix théorique', SOUSCRIPTION: 'Prix de souscription', NOMINAL: 'Nominal' };
 
 type LigneExport = Awaited<ReturnType<typeof portefeuilleSdb>>['groupes'][number]['lignes'][number] & { groupe: string };
 const col = (titre: string, valeur: Colonne<LigneExport>['valeur']): Colonne<LigneExport> => ({ titre, valeur });

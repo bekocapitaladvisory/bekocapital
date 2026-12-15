@@ -12,6 +12,7 @@ import { avecLecteur, compteVisible, type Lecteur } from '../portefeuille/visibi
 import { lireResume } from '../tenue/resumeSeance.js';
 import { ETATS_CLIENTS, PERIODICITES, type Etat } from './etatsClients.js';
 import { ETATS_COMPTABLES } from './etatsComptables.js';
+import { ETATS_LABFT } from './etatsLabFt.js';
 import { ETATS_ESPACE_CLIENT } from './etatsEspaceClient.js';
 import { ETATS_INTERNES } from './etatsInternes.js';
 import { dateFr, nombre, type Bloc, type DocumentEtat, type LigneTableau } from './pdf.js';
@@ -1668,6 +1669,7 @@ export const ETATS: Record<string, Etat> = {
   ...ETATS_ESPACE_CLIENT,
   ...ETATS_INTERNES,
   ...ETATS_COMPTABLES,
+  ...ETATS_LABFT,
 };
 
 /** Codes des états que ce lecteur n'a pas le droit de voir. */

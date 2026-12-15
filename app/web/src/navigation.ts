@@ -39,6 +39,7 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
+  Sigma,
   TrendingUp,
   UserSearch,
   Eye,
@@ -46,6 +47,8 @@ import {
   Users2,
   Wallet,
   type LucideIcon,
+  History,
+  FileWarning,
 } from 'lucide-react';
 import { EVENEMENTS_ECHEANCES, ORDRES_VIREMENT } from './fonctionnalites';
 import { DROITS_MARCHES } from './api';
@@ -85,6 +88,7 @@ export const NAVIGATION: GroupeNavigation[] = [
       { vers: '/bourse/souscriptions', libelle: 'Marché primaire', icone: FilePlus2, droits: ['SOUSCRIPTION.CONSULTER'] },
       { vers: '/bourse/negociations', libelle: 'Négociations hors bourse', icone: Scale, droits: ['NEGOCIATION.CONSULTER'] },
       { vers: '/cotation', libelle: 'Cotation', icone: LineChart, droits: ['REFERENTIEL.COURS.CONSULTER'] },
+      { vers: '/pricing', libelle: 'Pricing et courbe des taux', icone: Sigma, droits: ['REFERENTIEL.PRICING.CONSULTER'] },
       { vers: '/cours-change', libelle: 'Cours de change', icone: ArrowLeftRight, droits: ['REFERENTIEL.COURS.CONSULTER'] },
     ],
   },
@@ -163,6 +167,8 @@ export const NAVIGATION: GroupeNavigation[] = [
     liens: [
       { vers: '/conformite/alertes', libelle: 'Corbeille d’alertes LAB-FT', icone: ShieldAlert, droits: ['CONFORMITE.ALERTES.CONSULTER'] },
       { vers: '/conformite/surveillance', libelle: 'Surveillance des clients', icone: Eye, droits: ['CONFORMITE.ALERTES.CONSULTER'] },
+      { vers: '/conformite/declarations', libelle: 'Déclarations de soupçon', icone: FileWarning, droits: ['CONFORMITE.ALERTES.CONSULTER'] },
+      { vers: '/conformite/historiques', libelle: 'Historiques des transactions', icone: History, droits: ['CONFORMITE.ALERTES.CONSULTER'] },
       { vers: '/conformite/listes', libelle: 'Listes et filtrage', icone: UserSearch, droits: ['CONFORMITE.ALERTES.CONSULTER'] },
       { vers: '/administration/alertes', libelle: 'Alertes et LAB-FT', icone: Bell, droits: ['ADMIN.ALERTES.CONSULTER'] },
       { vers: '/administration/journal', libelle: 'Journal d’audit', icone: ScrollText, droits: ['ADMIN.AUDIT.CONSULTER'] },

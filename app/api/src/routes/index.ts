@@ -20,6 +20,7 @@ import { routesMouvementsEspeces } from './mouvementsEspeces.js';
 import { routesNotifications } from './notifications.js';
 import { routesOrdres } from './ordres.js';
 import { routesPlacements } from './placements.js';
+import { routesPricing } from './pricing.js';
 import { routesOuvertures } from './ouvertures.js';
 import { routesVirementsInternes } from './virementsInternes.js';
 import { routesOrdresVirement } from './ordresVirement.js';
@@ -84,6 +85,7 @@ const modules = [
   routesMailing,
   routesTombees,
   routesCours,
+  routesPricing,
   routesInstruments,
   routesMarches,
   routesSocietes,
