@@ -48,7 +48,7 @@ export const DERNIERS_PRIX = (jourParam: string) => `
                  ORDER BY s.date_seance DESC) dt`;
 export const COLONNES_PRIX = `dc.cours_cloture AS dernierCours, dc.dateCours, dt.prix_pied_coupon AS prixTheorique, dt.dateTheorique`;
 
-const filtrePerimetre = (p: Perimetre, alias: string) => {
+export const filtrePerimetre = (p: Perimetre, alias: string) => {
   const { exclus, seuls } = PERIMETRES[p];
   const liste = (codes: readonly string[]) => codes.map((c) => `N'${c}'`).join(', ');
   return seuls ? `${alias}.code IN (${liste(seuls)})` : `${alias}.code NOT IN (${liste(exclus!)})`;

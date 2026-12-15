@@ -39,3 +39,4 @@ export * from './negociations';
 export * from './garanties';
 export * from './mailing';
 export * from './tombees';
+export * from './tableauDeBord';

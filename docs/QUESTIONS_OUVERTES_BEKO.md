@@ -2853,6 +2853,29 @@ _Suite, 8 décembre 2026 : les relevés et la facture sont livrés (Q-76) ; la q
 
 **Proposition.** Le middle office calcule et valide la courbe chaque jour de séance, après la validation des cours ; il saisit les écarts des émetteurs autres que les États de référence.
 
+### Q-98 — Tableau de bord de l'accueil (F)
+
+**Constat.** Livré le 15 décembre 2026 (EXF-111 à 113, 116) : `portefeuille/tableauDeBord.ts`, `routes/tableauDeBord.ts`, carte de l'accueil pour les porteurs de `COMPTE.PORTEFEUILLE_SDB.CONSULTER`. Rapproché d'Atlantis (`fn_GetPortefeuilleSGIRepartition`) : au 16 novembre 2026, espèces à l'unité près (7 889 618,64) et actions identiques (572 620 000) ; le total des titres égale celui du portefeuille SDB du même jour. Les obligations diffèrent de celles d'Atlantis du montant des positions créées depuis la reprise.
+
+**Choix faits en attendant.**
+
+1. **Périmètre.** Les titres conservés, hors comptes non dépositaires (`NDE`, `NCND`), pour les titres comme pour les espèces, comme Atlantis et le portefeuille SDB (RGM-018). Seuls les comptes que l'utilisateur voit entrent dans les chiffres (comptes sensibles, Q-20).
+2. **Situation à une date passée.** Positions et soldes reconstitués à partir des mouvements des opérations validées dont la date d'opération est au plus tard la date d'arrêté ; valorisation au dernier cours ou prix connu à cette date, avec la hiérarchie des prix (RGM-073, Q-97). Par défaut, la date de la séance ouverte, sinon de la dernière séance.
+3. **Segments.** Le CDC distingue retail et institutionnel ; la fiche client a une colonne `segment_client`, vide pour tous les clients repris. En attendant : retail = personne physique, institutionnel = personne morale.
+4. **Devise.** Par défaut, la devise de référence de l'établissement (XAF). Le filtre sur une autre devise ne retient que les comptes espèces de cette devise ; les titres, cotés en XAF, n'y entrent pas.
+5. **Pourcentages.** Arrondis à deux décimales par la méthode du plus fort reste : leur somme fait exactement 100 %, et le graphique et le tableau montrent les mêmes (RGM-017).
+6. **Zone d'alertes, selon les droits.** Opérations saisies non encore validées ; suspens ouverts (`COMPTE.SUSPENS.CONSULTER`) ; alertes LAB-FT ouvertes (`CONFORMITE.ALERTES.CONSULTER`) ; soldes espèces débiteurs à la date d'arrêté (les dix plus forts).
+7. **Évolutions.** Valorisation en fin de chaque mois et à la date d'arrêté (6 à 36 mois) ; courtage perçu par mois (composante `COURTAGE` des mouvements espèces) ; cours de clôture d'un titre (`REFERENTIEL.COURS.CONSULTER`).
+8. **Export.** PDF et Excel, avec les filtres appliqués, réservés aux porteurs de `COMPTE.MOUVEMENTS.EXPORTER` ; chaque export est consigné au journal d'audit.
+
+**Écart relevé.** Au 13 novembre 2026 (vendredi), le coupon couru des obligations diffère de celui d'Atlantis de quelques jours d'intérêts : la nouvelle application le compte jusqu'à la date de règlement, J+3 jours ouvrés (`JOURS_REGLEMENT`) ; Atlantis semble compter J+3 jours calendaires. L'écart n'apparaît que pour un arrêté un jeudi ou un vendredi. La règle n'a pas été changée.
+
+**Questions.**
+
+1. Les segments retail et institutionnel correspondent-ils à personne physique et personne morale, ou faut-il renseigner `segment_client` client par client ?
+2. Le coupon couru de la valorisation doit-il courir jusqu'à J+3 jours ouvrés (règlement-livraison) ou J+3 jours calendaires comme Atlantis ?
+3. Les comptes propres de BEKO doivent-ils figurer dans le tableau de bord, ou seulement la clientèle ?
+
 ---
 
 ## Ce qui débloque le plus de travail

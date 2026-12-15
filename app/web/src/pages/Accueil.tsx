@@ -23,6 +23,7 @@ import { lienNotification, listerNotifications, marquerNotificationLue, type Not
 import { depuis, jour } from '../format';
 import { useNotifications } from '../notifications';
 import { useSession } from '../session';
+import TableauDeBord from './TableauDeBord';
 
 /** Ce qui attend l'utilisateur dans les circuits de validation (EXF-310) ; se vide à mesure que les objets sont traités. */
 function FileATraiter() {
@@ -114,6 +115,7 @@ export default function Accueil() {
         </div>
       )}
       <FileATraiter />
+      {peut('COMPTE.PORTEFEUILLE_SDB.CONSULTER') && <TableauDeBord />}
       {liens.length > 0 && (
         <div className="card">
           <div className="card-head">

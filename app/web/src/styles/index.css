@@ -58,5 +58,6 @@
 @import './pages/comptabilite.css';
 @import './pages/conformite.css';
 @import './pages/pricing.css';
+@import './pages/tableau-de-bord.css';
 
 @import './layout/responsive.css';

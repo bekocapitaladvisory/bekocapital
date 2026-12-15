@@ -39,6 +39,7 @@ import { routesComptabilite } from './comptabilite.js';
 import { routesConformite } from './conformite.js';
 import { routesConnecteurs } from './connecteurs.js';
 import { routesSuspens } from './suspens.js';
+import { routesTableauDeBord } from './tableauDeBord.js';
 import { routesDroits } from './droits.js';
 import { routesSeances } from './seances.js';
 import { routesSupervision } from './supervision.js';
@@ -59,6 +60,7 @@ const modules = [
   routesAudit,
   routesClients,
   routesComptes,
+  routesTableauDeBord,
   routesSuspens,
   routesEtatsCompte,
   routesBlocages,

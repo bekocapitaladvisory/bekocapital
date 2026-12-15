@@ -36,22 +36,35 @@ export const CLASSES_ACTIFS: [code: string, libelle: string, types: string[]][] 
 ];
 export const classeActif = (typeTitre: string) => CLASSES_ACTIFS.find(([, , t]) => t.includes(typeTitre))?.[0] ?? 'AUTRES';
 
+/**
+ * Colonnes du titre `ti` (et de son volet obligataire `ob`) dont la valorisation a besoin ; la requête joint aussi
+ * DERNIERS_PRIX au jour @jour et fournit idCompteTitre, idTitre, quantite, disponible, nantie, cmp, coutAcquisition.
+ * Fonction et non constante : sdb.ts, tenue/seance.ts et ce module s'importent en boucle.
+ */
+export const colonnesValorisation = () => `
+           ti.type_titre AS typeTitre, ti.est_cote AS estCote, ti.valeur_nominale AS valeurNominale,
+           ti.cours_souscription AS coursSouscription, ob.mode_amortissement AS modeAmortissement, ob.type_marche AS typeMarche,
+           ob.periodicite, ob.taux_net AS tauxNet, ob.taux_ircm AS tauxIrcm, ${jour('ob.date_jouissance', 'dateJouissance')},
+           ${COLONNES_PRIX}`;
+
 /** Positions non nulles valorisées au jour donné ; tous les comptes, ou un seul. */
 export async function valoriserPositions(ex: Executant, aujourdhui: string, idCompteTitre: number | null = null): Promise<PositionValorisee[]> {
   const r = await requete(ex).input('jour', sql.Date, aujourdhui).input('ct', sql.BigInt, idCompteTitre).query(`
     SELECT CAST(po.id_compte_titre AS INT) AS idCompteTitre, CAST(po.id_titre AS INT) AS idTitre, po.quantite,
            po.quantite_disponible AS disponible, po.quantite_nantie AS nantie, po.cmp, po.cout_acquisition AS coutAcquisition,
-           ti.type_titre AS typeTitre, ti.est_cote AS estCote, ti.valeur_nominale AS valeurNominale,
-           ti.cours_souscription AS coursSouscription, ob.mode_amortissement AS modeAmortissement, ob.type_marche AS typeMarche,
-           ob.periodicite, ob.taux_net AS tauxNet, ob.taux_ircm AS tauxIrcm, ${jour('ob.date_jouissance', 'dateJouissance')},
-           ${COLONNES_PRIX}
+           ${colonnesValorisation()}
     FROM tenue.position po
     JOIN referentiel.titre ti ON ti.id = po.id_titre
     LEFT JOIN referentiel.titre_obligataire ob ON ob.id_titre = ti.id
     ${DERNIERS_PRIX('@jour')}
     WHERE po.quantite <> 0 AND (@ct IS NULL OR po.id_compte_titre = @ct)
     ORDER BY po.id_compte_titre, po.id_titre`);
-  const brutes = r.recordset as (Record<string, unknown> & { idCompteTitre: number; idTitre: number; typeTitre: string })[];
+  return valoriserLignes(ex, aujourdhui, r.recordset);
+}
+
+/** Valorise au jour donné des lignes lues avec colonnesValorisation(), quelle que soit la source des quantités. */
+export async function valoriserLignes(ex: Executant, aujourdhui: string, lignes: Record<string, unknown>[]): Promise<PositionValorisee[]> {
+  const brutes = lignes as (Record<string, unknown> & { idCompteTitre: number; idTitre: number; typeTitre: string })[];
   if (!brutes.length) return [];
 
   const echeances = await echeancesObligations(ex, [...new Set(brutes.filter((l) => l.typeTitre === 'OBL').map((l) => l.idTitre))]);
